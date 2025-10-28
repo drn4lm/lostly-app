@@ -2,24 +2,40 @@ from flask import Flask, jsonify
 import mysql.connector
 from dotenv import load_dotenv
 import os
+from pathlib import Path
 
-load_dotenv()
+env_path = Path(__file__).parent / ".env"
+load_dotenv(dotenv_path=env_path)
+
+print("DB_HOST:", os.getenv("DB_HOST"))
 
 app=Flask(__name__)
 
-# con=mysql.connector.connect(
-#     host='localhost',
-#     user='root',
-#     password='samplepassword',
-#     database='mydatabase'
-# )
+import time
+import mysql.connector
+from dotenv import load_dotenv
+import os
 
-con = mysql.connector.connect(
-    host=os.getenv('DB_HOST', 'localhost'),
-    user=os.getenv('DB_USER', 'root'),
-    password=os.getenv('DB_PASSWORD'),
-    database=os.getenv('DB_NAME') 
-)
+load_dotenv()
+
+max_retries = 5
+for i in range(max_retries):
+    try:
+        con = mysql.connector.connect(
+            host=os.getenv('DB_HOST'),
+            port=int(os.getenv('DB_PORT')),
+            user=os.getenv('MYSQL_USER'),
+            password=os.getenv('MYSQL_PASSWORD'),
+            database=os.getenv('MYSQL_DATABASE')
+        )
+        print("Connected to MySQL!")
+        break
+    except mysql.connector.Error as e:
+        print(f"MySQL not ready yet ({i+1}/{max_retries})... retrying in 3s")
+        time.sleep(3)
+else:
+    raise Exception("Could not connect to MySQL after several attempts")
+
 
 @app.route('/getTable', methods=['GET'])
 def get_tables():
