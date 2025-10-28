@@ -3,18 +3,12 @@ import mysql.connector
 from dotenv import load_dotenv
 import os
 from pathlib import Path
+import time
 
 env_path = Path(__file__).parent / ".env"
 load_dotenv(dotenv_path=env_path)
 
 app=Flask(__name__)
-
-import time
-import mysql.connector
-from dotenv import load_dotenv
-import os
-
-load_dotenv()
 
 max_retries = 5
 for i in range(max_retries):
