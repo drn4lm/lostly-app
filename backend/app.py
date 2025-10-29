@@ -49,6 +49,31 @@ def get_all_posts():
     cursor.close()
     return jsonify(results), 200
 
+@app.route('/makePost', methods=['POST'])
+def post_items():
+    data = request.get_json()
+    cursor = con.cursor()
+    required = ["postID", "name", "status", "phoneNumber", "locationCode"]
+
+    missing_items = [key for key in required if key not in data] #Get missing request data
+
+    if missing_items:
+        return jsonify({"error": f"Missing fields: {', '.join(missing_items)}"}), 400
+    
+    query = """
+        INSERT INTO posts (postID, name, status, phoneNumber, locationCode)
+        VALUES (%s, %s, %s, %s, %s)
+    """
+
+    values = (data["postID"], data["name"], data["status"], data["phoneNumber"], data["locationCode"] )
+
+    cursor.execute(query, values)
+    con.commit()
+    cursor.close()
+
+    return jsonify({"message": "Item inserted successfully"}), 200
+
+
 if __name__ == "__main__":
     print("connecting to DB...")
     app.run(debug=True)
