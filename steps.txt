@@ -1,5 +1,5 @@
 1. Pull most recent code from Git
-2. Run "pip install -r requirements.txt"
+2. Run "pip install -r requirements.txt" (should only be for the first time)
 3. Start Docker Desktop
 4. Cd backend
 5. Run "docker-compose up -d"
