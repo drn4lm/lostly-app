@@ -39,6 +39,12 @@ def get_tables():
     table_names = [table[0] for table in tables]
     return jsonify({"tables":table_names}),200
 
+
+#@app.route('/postItem', methods=['POST'])
+#def post_items():
+    
+
+
 if __name__ == "__main__":
     print("connecting to DB...")
     app.run(debug=True)
