@@ -1,4 +1,4 @@
-from flask import Flask, jsonify
+from flask import Flask, jsonify, request
 import mysql.connector
 from dotenv import load_dotenv
 import os
@@ -35,14 +35,33 @@ def get_tables():
     cursor.execute("SHOW TABLES;")
     tables = cursor.fetchall()
     cursor.close()
-    con.close()
     table_names = [table[0] for table in tables]
     return jsonify({"tables":table_names}),200
 
 
-#@app.route('/postItem', methods=['POST'])
-#def post_items():
+@app.route('/makePost', methods=['POST'])
+def post_items():
+    data = request.get_json()
+    cursor = con.cursor()
+    required = ["postID", "name", "status", "phoneNumber", "locationCode"]
+
+    missing_items = [key for key in required if key not in data] #Get missing request data
+
+    if missing_items:
+        return jsonify({"error": f"Missing fields: {', '.join(missing_items)}"}), 400
     
+    query = """
+        INSERT INTO posts (postID, name, status, phoneNumber, locationCode)
+        VALUES (%s, %s, %s, %s, %s)
+    """
+
+    values = (data["postID"], data["name"], data["status"], data["phoneNumber"], data["locationCode"] )
+
+    cursor.execute(query, values)
+    con.commit()
+    cursor.close()
+
+    return jsonify({"message": "Item inserted successfully"}), 200
 
 
 if __name__ == "__main__":
