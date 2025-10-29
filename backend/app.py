@@ -35,9 +35,19 @@ def get_tables():
     cursor.execute("SHOW TABLES;")
     tables = cursor.fetchall()
     cursor.close()
-    con.close()
     table_names = [table[0] for table in tables]
     return jsonify({"tables":table_names}),200
+
+@app.route('/getAllPosts', methods=['GET'])
+def get_all_posts():
+    cursor = con.cursor()
+    cursor.execute("SELECT * FROM posts;")
+    posts = cursor.fetchall()
+
+    columns = [desc[0] for desc in cursor.description]
+    results = [dict(zip(columns, row)) for row in posts]    
+    cursor.close()
+    return jsonify(results), 200
 
 if __name__ == "__main__":
     print("connecting to DB...")
