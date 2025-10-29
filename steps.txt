@@ -1,0 +1,6 @@
+1. Pull most recent code from Git
+2. Start Docker Desktop
+3. Cd backend
+4. Run "docker-compose up -d"
+5. (Optional) Run "docker ps" to see if database named LostAndFound is running (status should be Up) and has ports listed
+6. Run "python app.py"
