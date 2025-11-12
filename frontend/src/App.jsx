@@ -8,10 +8,7 @@ import toast from 'react-hot-toast'
 const App = () => {
 
   return (
-    <div>
-      <button onClick={() => toast.error("Sorruy")} className='text-red-500 p-4 bg-pink-800'>
-        CLick me
-      </button>
+    <div data-theme="night">
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/create" element={<CreatePage />} />
