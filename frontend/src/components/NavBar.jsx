@@ -13,7 +13,7 @@ const NavBar = () => {
               <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
                 <Search className="w-5 h-5 text-primary-foreground" />
               </div>
-              <span className="font-bold text-xl text-foreground">ReUnite</span>
+              <span className="font-bold text-xl text-foreground">Lost and Found</span>
             </a>
             
             <div className="hidden md:flex items-center gap-6">
