@@ -3,7 +3,8 @@ import { Route, Routes } from 'react-router'
 import HomePage from './pages/HomePage'
 import CreatePage from './pages/CreatePage'
 import PostDetailPage from './pages/PostDetailPage'
-import toast from 'react-hot-toast'
+import { AuthenticationPage } from './pages/AuthenticationPage'
+import BrowsePage from './pages/BrowsePage'
 
 const App = () => {
 
@@ -13,6 +14,8 @@ const App = () => {
         <Route path="/" element={<HomePage />} />
         <Route path="/create" element={<CreatePage />} />
         <Route path="/post/:id" element={<PostDetailPage />} />
+        <Route path="/auth" element={<AuthenticationPage />} />        
+        <Route path="/browse" element={<BrowsePage />} />
       </Routes>
     </div>
       
