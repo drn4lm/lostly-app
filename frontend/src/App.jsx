@@ -3,7 +3,7 @@ import { Route, Routes } from 'react-router'
 import HomePage from './pages/HomePage'
 import CreatePage from './pages/CreatePage'
 import PostDetailPage from './pages/PostDetailPage'
-import { AuthenticationPage } from './pages/AuthenticationPage'
+import AuthenticationPage from './pages/AuthenticationPage'
 import BrowsePage from './pages/BrowsePage'
 
 const App = () => {
