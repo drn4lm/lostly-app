@@ -15,7 +15,7 @@ for i in range(max_retries):
     try:
         con = mysql.connector.connect(
             host=os.getenv('DB_HOST'),
-            port=int(os.getenv('DB_PORT')),
+            port=int(os.getenv('DB_PORT') or '3306'),
             user=os.getenv('MYSQL_USER'),
             password=os.getenv('MYSQL_PASSWORD'),
             database=os.getenv('MYSQL_DATABASE')
@@ -88,7 +88,7 @@ def delete_items():
     con.commit()
     cursor.close()
 
-    return jsonify({"message": "Item deleted successfully"}), 200
+    return jsonify({"message": f"Item with postID {data['postID']} deleted successfully"}), 200
 
 if __name__ == "__main__":
     print("connecting to DB...")
