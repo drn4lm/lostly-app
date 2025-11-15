@@ -73,6 +73,22 @@ def post_items():
 
     return jsonify({"message": "Item inserted successfully"}), 200
 
+@app.route('/deletePost', methods=['DELETE'])
+def delete_items():
+    data = request.get_json()
+    cursor = con.cursor()
+    
+    if "postID" not in data:
+        return jsonify({"error": "Missing field: postID"}), 400
+    
+    query = "DELETE FROM posts WHERE postID = %s"
+    values = (data["postID"],)
+
+    cursor.execute(query, values)
+    con.commit()
+    cursor.close()
+
+    return jsonify({"message": "Item deleted successfully"}), 200
 
 if __name__ == "__main__":
     print("connecting to DB...")
