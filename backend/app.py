@@ -1,4 +1,5 @@
 from flask import Flask, jsonify, request
+from flask_socketio import SocketIO, emit, join_room, leave_room
 import mysql.connector
 from dotenv import load_dotenv
 import os
@@ -8,14 +9,15 @@ import time
 env_path = Path(__file__).parent / ".env"
 load_dotenv(dotenv_path=env_path)
 
-app=Flask(__name__)
+app = Flask(__name__)
+socketio = SocketIO(app, cors_allowed_origins="*")  
 
 max_retries = 5
 for i in range(max_retries):
     try:
         con = mysql.connector.connect(
             host=os.getenv('DB_HOST'),
-            port=int(os.getenv('DB_PORT')),
+            port=int(os.getenv('DB_PORT') or '3306'),
             user=os.getenv('MYSQL_USER'),
             password=os.getenv('MYSQL_PASSWORD'),
             database=os.getenv('MYSQL_DATABASE')
@@ -28,7 +30,7 @@ for i in range(max_retries):
 else:
     raise Exception("Could not connect to MySQL after several attempts")
 
-
+# Flask endpoints for post management
 @app.route('/getTable', methods=['GET'])
 def get_tables():
     cursor = con.cursor()
@@ -73,7 +75,37 @@ def post_items():
 
     return jsonify({"message": "Item inserted successfully"}), 200
 
+@app.route('/deletePost', methods=['DELETE'])
+def delete_items():
+    data = request.get_json()
+    cursor = con.cursor()
+    
+    if "postID" not in data:
+        return jsonify({"error": "Missing field: postID"}), 400
+    
+    query = "DELETE FROM posts WHERE postID = %s"
+    values = (data["postID"],)
+
+    cursor.execute(query, values)
+    con.commit()
+    cursor.close()
+
+    return jsonify({"message": f"Item with postID {data['postID']} deleted successfully"}), 200
+
+# SocketIO endpoints for message handling
+@socketio.on('connect')
+def on_connect(auth):
+    user_id = None
+    if auth and isinstance(auth, dict):
+        user_id = auth.get('userID')
+    if not user_id:
+        user_id = request.args.get('userID')
+    if user_id:
+        room = f"user:{user_id}"
+        join_room(room)
+        emit('joined', {'room': room})
+    emit('connected', {'ok': True})
 
 if __name__ == "__main__":
-    print("connecting to DB...")
-    app.run(debug=True)
+    print("Connecting to DB...")
+    socketio.run(app, host="0.0.0.0", port=5000, debug=True)  

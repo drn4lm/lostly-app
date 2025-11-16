@@ -13,6 +13,14 @@ CREATE TABLE IF NOT EXISTS items (
     quantity INT
 );
 
+CREATE TABLE IF NOT EXISTS messages (
+    messageID INT AUTO_INCREMENT PRIMARY KEY,
+    senderID INT NOT NULL,
+    receiverID INT NOT NULL,
+    content TEXT NOT NULL,
+    timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
+);
+
 INSERT INTO posts (postID, name, status, phoneNumber, locationCode)
 VALUES
 (1, 'Alice', TRUE, 1234567890, 'LOC001'),
