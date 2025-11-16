@@ -106,6 +106,37 @@ def on_connect(auth):
         emit('joined', {'room': room})
     emit('connected', {'ok': True})
 
+
+@socketio.on('private_message')
+def on_private_message(data):
+    sender = data.get('senderID')
+    receiver = data.get('receiverID')
+    content = (data.get('content') or '').strip()
+    if not sender or not receiver or not content:
+        return emit('error', {'message': 'senderID, receiverID, content required'})
+
+    try:
+        cursor = con.cursor()
+        cursor.execute(
+            "INSERT INTO messages (senderID, receiverID, content) VALUES (%s,%s,%s)",
+            (sender, receiver, content),
+        )
+        con.commit()
+        mid = cursor.lastrowid
+        cursor.execute(
+            "SELECT messageID, senderID, receiverID, content, timestamp FROM messages WHERE messageID=%s",
+            (mid,),
+        )
+        row = cursor.fetchone()
+        cols = [d[0] for d in cursor.description]
+        msg = dict(zip(cols, row))
+        cursor.close()
+    except Exception:
+        msg = {'senderID': sender, 'receiverID': receiver, 'content': content}
+
+    emit('private_message', msg, room=f"user:{receiver}")
+    emit('private_message', msg, room=f"user:{sender}")
+
 if __name__ == "__main__":
     print("Connecting to DB...")
     socketio.run(app, host="0.0.0.0", port=5000, debug=True)  
