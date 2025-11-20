@@ -4,6 +4,7 @@ from dotenv import load_dotenv
 import os
 from pathlib import Path
 import time
+from flask_cors import CORS
 
 env_path = Path(__file__).parent / ".env"
 load_dotenv(dotenv_path=env_path)
@@ -73,6 +74,7 @@ def post_items():
 
     return jsonify({"message": "Item inserted successfully"}), 200
 
+CORS(app)
 
 if __name__ == "__main__":
     print("connecting to DB...")
