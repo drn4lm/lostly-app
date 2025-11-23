@@ -10,7 +10,7 @@ const HomePage = () => {
 
       {/* Hero Section */}
       <section className="text-center py-24 px-6">
-        <h1 className="text-5xl font-bold mb-4">Lost & Found Portal</h1>
+        <h1 className="text-5xl font-bold mb-4">Welcome to Lostly</h1>
 
         <p className="text-lg max-w-2xl mx-auto mb-10">
           Helping UCalgary students reconnect with their belongings. 
@@ -18,7 +18,7 @@ const HomePage = () => {
         </p>
 
         <div className="flex flex-col md:flex-row gap-4 justify-center">
-          <a href="/search" className="btn btn-primary btn-lg">
+          <a href="/browse" className="btn btn-primary btn-lg">
             🔍 Search Items
           </a>
           <a href="/create" className="btn btn-secondary btn-lg">
