@@ -110,21 +110,21 @@ def on_connect(auth):
 @socketio.on('private_message')
 def on_private_message(data):
     sender = data.get('senderID')
-    receiver = data.get('receiverID')
+    recipient = data.get('recepientID')
     content = (data.get('content') or '').strip()
-    if not sender or not receiver or not content:
-        return emit('error', {'message': 'senderID, receiverID, content required'})
+    if not sender or not recipient or not content:
+        return emit('error', {'message': 'senderID, recepientID, content required'})
 
     try:
         cursor = con.cursor()
         cursor.execute(
-            "INSERT INTO messages (senderID, receiverID, content) VALUES (%s,%s,%s)",
-            (sender, receiver, content),
+            "INSERT INTO messages (senderID, recepientID, content) VALUES (%s,%s,%s)",
+            (sender, recipient, content),
         )
         con.commit()
         mid = cursor.lastrowid
         cursor.execute(
-            "SELECT messageID, senderID, receiverID, content, timestamp FROM messages WHERE messageID=%s",
+            "SELECT messageID, senderID, recepientID, content, timestamp FROM messages WHERE messageID=%s",
             (mid,),
         )
         row = cursor.fetchone()
@@ -132,9 +132,9 @@ def on_private_message(data):
         msg = dict(zip(cols, row))
         cursor.close()
     except Exception:
-        msg = {'senderID': sender, 'receiverID': receiver, 'content': content}
+        msg = {'senderID': sender, 'recepientID': recipient, 'content': content}
 
-    emit('private_message', msg, room=f"user:{receiver}")
+    emit('private_message', msg, room=f"user:{recipient}")
     emit('private_message', msg, room=f"user:{sender}")
 
 if __name__ == "__main__":
