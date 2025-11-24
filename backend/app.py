@@ -162,28 +162,55 @@ def get_user_conversations():
     cursor.close()
     return jsonify(conversations), 200
 
-# SocketIO endpoints for message handling
-@socketio.on('connect')
-def on_connect(auth):
-    user_id = None
-    if auth and isinstance(auth, dict):
-        user_id = auth.get('userID')
-    if not user_id:
-        user_id = request.args.get('userID')
-    if user_id:
-        room = f"user:{user_id}"
-        join_room(room)
-        emit('joined', {'room': room})
-    emit('connected', {'ok': True})
+@app.route('/replyTo', methods=['POST'])
+def reply_to():
+    data = request.get_json() or {}
+    post_id = data.get("postID")
+    buyer_id = data.get("clientID")
 
+    if not post_id or not client_id:
+        return jsonify({"error": "postID and clientID required"}), 400
 
-@socketio.on('private_message')
-def on_private_message(data):
+    cursor = con.cursor()
+    cursor.execute("SELECT ownerID FROM posts WHERE postID=%s", (post_id,))
+    row = cursor.fetchone()
+    if not row:
+        cursor.close()
+        return jsonify({"error": "Post not found"}), 404
+
+    owner_id = row[0]
+
+    cursor.execute("""
+        SELECT messageID, senderID, recepientID, content, timestamp
+        FROM messages
+        WHERE (senderID=%s AND recepientID=%s)
+           OR (senderID=%s AND recepientID=%s)
+        ORDER BY timestamp ASC
+    """, (buyer_id, owner_id, owner_id, buyer_id))
+    msgs = cursor.fetchall()
+    cols = [d[0] for d in cursor.description] if cursor.description else []
+    messages = [dict(zip(cols, r)) for r in msgs]
+
+    cursor.execute("SELECT userID, name, email, phoneNumber, avatarUrl FROM users WHERE userID=%s", (owner_id,))
+    owner_info = cursor.fetchone()
+    owner_info = dict_from_cursor_row(cursor, owner_info) if owner_info else {"userID": owner_id}
+
+    cursor.close()
+
+    return jsonify({
+        "ownerID": owner_id,
+        "ownerInfo": owner_info,
+        "messages": messages
+    }), 200
+
+@app.route('/sendMessage', methods=['POST'])
+def send_message_http():
+    data = request.get_json() or {}
     sender = data.get('senderID')
     recipient = data.get('recepientID')
     content = (data.get('content') or '').strip()
     if not sender or not recipient or not content:
-        return emit('error', {'message': 'senderID, recepientID, content required'})
+        return jsonify({'error': 'senderID, recepientID, content required'}), 400
 
     try:
         cursor = con.cursor()
@@ -198,14 +225,18 @@ def on_private_message(data):
             (mid,),
         )
         row = cursor.fetchone()
-        cols = [d[0] for d in cursor.description]
-        msg = dict(zip(cols, row))
+        msg = dict_from_cursor_row(cursor, row)
         cursor.close()
-    except Exception:
-        msg = {'senderID': sender, 'recepientID': recipient, 'content': content}
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
 
-    emit('private_message', msg, room=f"user:{recipient}")
-    emit('private_message', msg, room=f"user:{sender}")
+    try:
+        socketio.emit('private_message', msg, room=f"user:{recipient}")
+        socketio.emit('private_message', msg, room=f"user:{sender}")
+    except Exception:
+        pass
+
+    return jsonify(msg), 200
 
 if __name__ == "__main__":
     print("Connecting to DB...")
