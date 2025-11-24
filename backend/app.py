@@ -267,6 +267,35 @@ def on_leave(data):
         leave_room(room)
         emit('left', {'room': room})
 
+@socketio.on('private_message')
+def on_private_message(data):
+    sender = data.get('senderID')
+    recipient = data.get('recepientID')
+    content = (data.get('content') or '').strip()
+    if not sender or not recipient or not content:
+        return emit('error', {'message': 'senderID, recepientID, content required'})
+
+    try:
+        cursor = con.cursor()
+        cursor.execute(
+            "INSERT INTO messages (senderID, recepientID, content) VALUES (%s,%s,%s)",
+            (sender, recipient, content),
+        )
+        con.commit()
+        mid = cursor.lastrowid
+        cursor.execute(
+            "SELECT messageID, senderID, recepientID, content, timestamp FROM messages WHERE messageID=%s",
+            (mid,),
+        )
+        row = cursor.fetchone()
+        msg = dict_from_cursor_row(cursor, row)
+        cursor.close()
+    except Exception as e:
+        msg = {'senderID': sender, 'recepientID': recipient, 'content': content, 'error': str(e)}
+
+    emit('private_message', msg, room=f"user:{recipient}")
+    emit('private_message', msg, room=f"user:{sender}")
+
 if __name__ == "__main__":
     print("Connecting to DB...")
     socketio.run(app, host="0.0.0.0", port=5000, debug=True)  
