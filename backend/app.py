@@ -238,6 +238,21 @@ def send_message_http():
 
     return jsonify(msg), 200
 
+
+# SocketIO endpoints for message handling
+@socketio.on('connect')
+def on_connect(auth):
+    user_id = None
+    if auth and isinstance(auth, dict):
+        user_id = auth.get('userID')
+    if not user_id:
+        user_id = request.args.get('userID')
+    if user_id:
+        room = f"user:{user_id}"
+        join_room(room)
+        emit('joined', {'room': room})
+    emit('connected', {'ok': True})
+
 if __name__ == "__main__":
     print("Connecting to DB...")
     socketio.run(app, host="0.0.0.0", port=5000, debug=True)  
