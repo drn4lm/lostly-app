@@ -253,6 +253,20 @@ def on_connect(auth):
         emit('joined', {'room': room})
     emit('connected', {'ok': True})
 
+@socketio.on('join')
+def on_join(data):
+    room = data.get('room')
+    if room:
+        join_room(room)
+        emit('joined', {'room': room})
+
+@socketio.on('leave')
+def on_leave(data):
+    room = data.get('room')
+    if room:
+        leave_room(room)
+        emit('left', {'room': room})
+
 if __name__ == "__main__":
     print("Connecting to DB...")
     socketio.run(app, host="0.0.0.0", port=5000, debug=True)  
