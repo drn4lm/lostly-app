@@ -55,7 +55,7 @@ def get_all_posts():
 def post_items():
     data = request.get_json()
     cursor = con.cursor()
-    required = ["postID", "name", "status", "phoneNumber", "locationCode"]
+    required = ["postID", "ownerID", "name", "status", "type", "locationCode"]
 
     missing_items = [key for key in required if key not in data] #Get missing request data
 
@@ -63,17 +63,19 @@ def post_items():
         return jsonify({"error": f"Missing fields: {', '.join(missing_items)}"}), 400
     
     query = """
-        INSERT INTO posts (postID, name, status, phoneNumber, locationCode)
+        INSERT INTO posts (postID, ownerID, name, status, type, locationCode)
         VALUES (%s, %s, %s, %s, %s)
     """
 
-    values = (data["postID"], data["name"], data["status"], data["phoneNumber"], data["locationCode"] )
+    values = (data["postID"], data["name"], data["status"], data["type"], data["locationCode"] )
 
     cursor.execute(query, values)
     con.commit()
     cursor.close()
 
     return jsonify({"message": "Item inserted successfully"}), 200
+
+
 
 @app.route('/deletePost', methods=['DELETE'])
 def delete_items():
@@ -91,6 +93,74 @@ def delete_items():
     cursor.close()
 
     return jsonify({"message": f"Item with postID {data['postID']} deleted successfully"}), 200
+
+@app.route('/getHistory', methods=['GET'])
+def get_history():
+    user1 = request.args.get('user1')
+    user2 = request.args.get('user2')
+    
+    if not user1 or not user2:
+        return jsonify({"error": "Missing user1 or user2 parameter"}), 400
+    
+    cursor = con.cursor()
+    query = """
+        SELECT messageID, senderID, recepientID, content, timestamp
+        FROM messages 
+        WHERE (senderID = %s AND recepientID = %s) 
+           OR (senderID = %s AND recepientID = %s)
+        ORDER BY timestamp ASC
+    """
+    cursor.execute(query, (user1, user2, user2, user1))
+    messages = cursor.fetchall()
+    
+    columns = [desc[0] for desc in cursor.description]
+    results = [dict(zip(columns, row)) for row in messages]
+    cursor.close()
+    
+    return jsonify(results), 200
+    
+@app.route('/getUserConversations', methods=['GET'])
+def get_user_conversations():
+    user_id = request.args.get('userID')
+    if not user_id:
+        return jsonify({"error": "Missing userID"}), 400
+
+    cursor = con.cursor()
+    query = """
+        SELECT
+            LEAST(senderID, recepientID) AS userA,
+            GREATEST(senderID, recepientID) AS userB,
+            MAX(messageID) AS lastMessageID
+        FROM messages
+        WHERE senderID = %s OR recepientID = %s
+        GROUP BY userA, userB
+        ORDER BY lastMessageID DESC
+    """
+    cursor.execute(query, (user_id, user_id))
+    pairs = cursor.fetchall()
+
+    conversations = []
+    for userA, userB, lastMessageID in pairs:
+        cursor.execute("""
+            SELECT messageID, senderID, recepientID, content, timestamp
+            FROM messages
+            WHERE messageID = %s
+        """, (lastMessageID,))
+        row = cursor.fetchone()
+        last_msg = dict_from_cursor_row(cursor, row)
+        other_id = userB if str(userA) == str(user_id) else userA
+        cursor.execute("SELECT userID, name, avatarUrl FROM users WHERE userID = %s", (other_id,))
+        user_row = cursor.fetchone()
+        user_info = dict_from_cursor_row(cursor, user_row) if user_row else {"userID": other_id}
+
+        conversations.append({
+            "conversationWith": other_id,
+            "userInfo": user_info,
+            "lastMessage": last_msg
+        })
+
+    cursor.close()
+    return jsonify(conversations), 200
 
 # SocketIO endpoints for message handling
 @socketio.on('connect')
