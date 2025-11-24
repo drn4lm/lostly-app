@@ -11,13 +11,17 @@ const CreatePage = () => {
   // for posts
   const [name, setName] = useState("") 
   const [status, setStatus] = useState("")
-  const [postID, setpostID] = useState("")
+  const [postID, setpostID] = useState("") // might not need on frontend
+  const [location, setLocation] = useState("")
 
   // for items
   const [category, setCategory] = useState("")
   const [quantity, setQuantity] = useState("")
   const [itemName, setitemName] = useState("")
   const [hashtag, setHashtag] = useState("")
+  const [description, setDescription] = useState("")
+  const [imageFile, setImageFile] = useState(null)
+  const [imagePreview, setImagePreview] = useState(null)
 
   const [loading, setLoading] = useState("")
   const navigate = useNavigate()
@@ -60,19 +64,46 @@ const CreatePage = () => {
             
             <h2 className="card-title text-3xl mb-6">Create New Post</h2>
 
-            <form onSubmit={handleSubmit} className="space-y-6">
+            <form onSubmit={handleSubmit} className="flex flex-col flex-1 space-y-6">
 
               <div className="form-control">
                 <label className="label">
-                  <span className="label-text text-lg">Title</span>
+                  <span className="label-text text-lg">Item Name</span>
                 </label>
                 <input
                   type="text"
-                  placeholder="Title"
+                  placeholder="Item name here..."
                   className="input input-bordered input-lg"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                 />
+              </div>
+
+              <div className="form-control">
+                <label className="label">
+                  <span className="label-text text-lg">Upload Image</span>
+                </label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="file-input file-input-bordered w-full"
+                  onChange={(e) => {
+                    const file = e.target.files && e.target.files[0]
+                    setImageFile(file || null)
+                    if (file) {
+                      const url = URL.createObjectURL(file)
+                      setImagePreview(url)
+                    } else {
+                      setImagePreview(null)
+                    }
+                  }}
+                />
+
+                {imagePreview && (
+                  <div className="mt-2">
+                    <img src={imagePreview} alt="preview" className="h-24 w-auto rounded" />
+                  </div>
+                )}
               </div>
 
               <div className="form-control">
@@ -87,18 +118,21 @@ const CreatePage = () => {
                 />
               </div>
 
-              <div className="flex flex-col md:flex-row justify-between gap-6">
-
-                <div className="flex gap-4">
+              <div className="flex flex-col">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                   <select
-                    className="select select-bordered select-md w-full"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    className="select select-bordered w-full"
+                    value={location}
+                    onChange={(e) => setLocation(e.target.value)}
                   >
+                    <option disabled value="">Location</option>
+                    <option value="Pending">Pending</option>
+                    <option value="In-progress">In-progress</option>
+                    <option value="Completed">Completed</option>
                   </select>
 
                   <select
-                    className="select select-bordered select-md w-full"
+                    className="select select-bordered w-full"
                     value={status}
                     onChange={(e) => setStatus(e.target.value)}
                   >
@@ -107,18 +141,47 @@ const CreatePage = () => {
                     <option value="In-progress">In-progress</option>
                     <option value="Completed">Completed</option>
                   </select>
+
+                  <select
+                    className="select select-bordered w-full"
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                  >
+                    <option disabled value="">Category</option>
+                    <option value="Electronics">Electronics</option>
+                    <option value="Personal Items">Personal Items</option>
+                    <option value="Clothing">Clothing</option>
+                    <option value="Miscellaneous">Miscellaneous</option>
+                  </select>
+
+                  <input 
+                    type="number"
+                    className="input input-bordered w-full"
+                    value={quantity}
+                    onChange={(e) => setQuantity(e.target.value)}
+                    placeholder="Quantity"
+                  />
+
+                  <input
+                    type="text"
+                    className="input input-bordered w-full"
+                    value={hashtag}
+                    onChange={(e) => setHashtag(e.target.value)}
+                    placeholder="#hashtag"
+                  />
                 </div>
 
-                <div className="flex justify-end">
+                <div className="mt-8" />
+
+                <div className="flex justify-end mt-auto">
                   <button
                     type="submit"
                     className="btn btn-primary btn-lg"
                     disabled={loading}
                   >
-                    {loading ? "Creating..." : "Create Task"}
+                    {loading ? "Creating..." : "Create Post"}
                   </button>
                 </div>
-
               </div>
 
             </form>
