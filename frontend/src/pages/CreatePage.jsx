@@ -10,9 +10,10 @@ import NavBar from '../components/NavBar'
 const CreatePage = () => {
   // for posts
   const [name, setName] = useState("") 
-  const [status, setStatus] = useState("")
+  const [status, setStatus] = useState(false)
   const [postID, setpostID] = useState("") // might not need on frontend
   const [location, setLocation] = useState("")
+  const [type, setType] = useState()
 
   // for items
   const [category, setCategory] = useState("")
@@ -120,18 +121,33 @@ const CreatePage = () => {
 
               <div className="flex flex-col">
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-                  <select
-                    className="select select-bordered w-full"
-                    value={location}
-                    onChange={(e) => setLocation(e.target.value)}
-                  >
-                    <option disabled value="">Location</option>
-                    <option value="Pending">Pending</option>
-                    <option value="In-progress">In-progress</option>
-                    <option value="Completed">Completed</option>
-                  </select>
+                  <div className="form-control flex flex-row items-center gap-2">
 
-                  <select
+                    <div className="flex gap-4">
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="type"
+                          className="radio"
+                          checked={type === 0}
+                          onChange={() => setType(0)}
+                        />
+                        <span className="text-sm">Lost</span>
+                      </label>
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="type"
+                          className="radio"
+                          checked={type === 1}
+                          onChange={() => setType(1)}
+                        />
+                        <span className="text-sm">Found</span>
+                      </label>
+                    </div>
+                  </div>
+
+                  {/* <select
                     className="select select-bordered w-full"
                     value={status}
                     onChange={(e) => setStatus(e.target.value)}
@@ -140,7 +156,7 @@ const CreatePage = () => {
                     <option value="Pending">Pending</option>
                     <option value="In-progress">In-progress</option>
                     <option value="Completed">Completed</option>
-                  </select>
+                  </select> */}
 
                   <select
                     className="select select-bordered w-full"
@@ -162,13 +178,6 @@ const CreatePage = () => {
                     placeholder="Quantity"
                   />
 
-                  <input
-                    type="text"
-                    className="input input-bordered w-full"
-                    value={hashtag}
-                    onChange={(e) => setHashtag(e.target.value)}
-                    placeholder="#hashtag"
-                  />
                 </div>
 
                 <div className="mt-8" />
