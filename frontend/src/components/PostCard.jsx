@@ -1,4 +1,5 @@
 import React from 'react'
+import { Link } from 'react-router-dom'
 
 const PostCard = ({ post }) => {
   if (!post) return null
@@ -44,7 +45,7 @@ const PostCard = ({ post }) => {
 
         <div className="mt-4 flex items-center justify-between">
           <div className="text-xs text-muted">Location: {locationCode || '—'}</div>
-          <button className="btn btn-sm btn-outline">View</button>
+          <Link to={`/post/${post.postID || post.id}`} className="btn btn-sm btn-outline">View</Link>
         </div>
       </div>
     </div>
