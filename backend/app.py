@@ -55,24 +55,60 @@ def get_all_posts():
 def post_items():
     data = request.get_json()
     cursor = con.cursor()
-    required = ["postID", "ownerID", "name", "status", "postType", "locationCode"]
+    required = ["postID", "ownerID", "name", "status", "postType", "description"]
 
     missing_items = [key for key in required if key not in data] #Get missing request data
 
     if missing_items:
         return jsonify({"error": f"Missing fields: {', '.join(missing_items)}"}), 400
+
+    item_id = None
+    location_id = None
+
+    item = data["item"]
+    item_required = ["description", "category", "quantity"]
+    missing_item = [key for key in item_required if key not in item]
+
+    if missing_item:
+        return jsonify({"error": f"Missing item fields: {', '.join(missing_item)}"}), 400
+
+    insert_item = """
+        INSERT INTO items (description, category, quantity)
+        VALUES (%s, %s, %s)
+    """
+    cursor.execute(insert_item, (item["description"], item["category"], item["quantity"]))
+    item_id = cursor.lastrowid
     
+    location = data["location"]
+    location_required = ["description", "date", "time"]
+    missing_loc = [key for key in location_required if key not in location]
+
+    if missing_loc:
+        return jsonify({"error": f"Missing location fields: {', '.join(missing_loc)}"}), 400
+
+    insert_location = """
+        INSERT INTO locations (description, date, time)
+        VALUES (%s, %s, %s)
+    """
+    cursor.execute(insert_location, (location["description"], location["date"], location["time"]))
+    location_id = cursor.lastrowid
+
     query = """
-        INSERT INTO posts (postID, ownerID, name, status, postType, locationCode)
-        VALUES (%s, %s, %s, %s, %s, %s)
+        INSERT INTO posts (postID, ownerID, name, status, postType, description, itemID, locationID)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
     """
 
-    values = (data["postID"], data["ownerID"], data["name"], data["status"], data["postType"], data["locationCode"] )
+    values = (data["postID"], data["ownerID"], data["name"], data["status"], data["postType"], data["description"], item_id, location_id)
     cursor.execute(query, values)
     con.commit()
     cursor.close()
 
-    return jsonify({"message": "Item inserted successfully"}), 200
+    return jsonify({
+        "message": "Post created successfully",
+        "postID": data["postID"],
+        "itemID": item_id,
+        "location": location_id
+    }), 200
 
 @app.route('/deletePost', methods=['DELETE'])
 def delete_items():
