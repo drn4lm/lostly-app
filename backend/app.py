@@ -1,5 +1,5 @@
 from flask import Flask, jsonify, request
-from flask_socketio import SocketIO, emit, join_room, leave_room
+from flask_socketio import SocketIO, emit, join_room
 import mysql.connector
 from dotenv import load_dotenv
 import os
@@ -55,7 +55,7 @@ def get_all_posts():
 def post_items():
     data = request.get_json()
     cursor = con.cursor()
-    required = ["postID", "ownerID", "name", "status", "type", "locationCode"]
+    required = ["postID", "ownerID", "name", "status", "postType", "locationCode"]
 
     missing_items = [key for key in required if key not in data] #Get missing request data
 
@@ -63,19 +63,16 @@ def post_items():
         return jsonify({"error": f"Missing fields: {', '.join(missing_items)}"}), 400
     
     query = """
-        INSERT INTO posts (postID, ownerID, name, status, type, locationCode)
-        VALUES (%s, %s, %s, %s, %s)
+        INSERT INTO posts (postID, ownerID, name, status, postType, locationCode)
+        VALUES (%s, %s, %s, %s, %s, %s)
     """
 
-    values = (data["postID"], data["name"], data["status"], data["type"], data["locationCode"] )
-
+    values = (data["postID"], data["ownerID"], data["name"], data["status"], data["postType"], data["locationCode"] )
     cursor.execute(query, values)
     con.commit()
     cursor.close()
 
     return jsonify({"message": "Item inserted successfully"}), 200
-
-
 
 @app.route('/deletePost', methods=['DELETE'])
 def delete_items():
@@ -94,67 +91,83 @@ def delete_items():
 
     return jsonify({"message": f"Item with postID {data['postID']} deleted successfully"}), 200
 
+def dict_from_cursor_row(cursor, row):
+    if not row:
+        return None
+    columns = [desc[0] for desc in cursor.description]
+    return dict(zip(columns, row))
+
+def save_message(sender, recipient, content):
+    cursor = con.cursor()
+    cursor.execute(
+        "INSERT INTO messages (senderID, recipientID, content) VALUES (%s,%s,%s)",
+        (sender, recipient, content)
+    )
+    con.commit()
+
+    msg_id = cursor.lastrowid
+    cursor.execute("SELECT * FROM messages WHERE messageID=%s", (msg_id,))
+    msg = dict_from_cursor_row(cursor, cursor.fetchone())
+    cursor.close()
+    return msg
+
 @app.route('/getHistory', methods=['GET'])
 def get_history():
-    user1 = request.args.get('user1')
-    user2 = request.args.get('user2')
-    
-    if not user1 or not user2:
-        return jsonify({"error": "Missing user1 or user2 parameter"}), 400
-    
+    u1 = request.args.get("user1")
+    u2 = request.args.get("user2")
+
+    if not u1 or not u2:
+        return jsonify({"error": "Missing user1 or user2"}), 400
+
     cursor = con.cursor()
-    query = """
-        SELECT messageID, senderID, recepientID, content, timestamp
-        FROM messages 
-        WHERE (senderID = %s AND recepientID = %s) 
-           OR (senderID = %s AND recepientID = %s)
+    cursor.execute("""
+        SELECT messageID, senderID, recipientID, content, timestamp 
+        FROM messages
+        WHERE (senderID=%s AND recipientID=%s)
+           OR (senderID=%s AND recipientID=%s)
         ORDER BY timestamp ASC
-    """
-    cursor.execute(query, (user1, user2, user2, user1))
-    messages = cursor.fetchall()
-    
-    columns = [desc[0] for desc in cursor.description]
-    results = [dict(zip(columns, row)) for row in messages]
+    """, (u1, u2, u2, u1))
+
+    rows = cursor.fetchall()
+    cols = [d[0] for d in cursor.description]
     cursor.close()
-    
-    return jsonify(results), 200
+
+    return jsonify([dict(zip(cols, r)) for r in rows]), 200
     
 @app.route('/getUserConversations', methods=['GET'])
 def get_user_conversations():
-    user_id = request.args.get('userID')
+    user_id = request.args.get("userID")
     if not user_id:
         return jsonify({"error": "Missing userID"}), 400
 
     cursor = con.cursor()
-    query = """
+    cursor.execute("""
         SELECT
-            LEAST(senderID, recepientID) AS userA,
-            GREATEST(senderID, recepientID) AS userB,
+            LEAST(senderID, recipientID) AS userA,
+            GREATEST(senderID, recipientID) AS userB,
             MAX(messageID) AS lastMessageID
         FROM messages
-        WHERE senderID = %s OR recepientID = %s
+        WHERE senderID=%s OR recipientID=%s
         GROUP BY userA, userB
         ORDER BY lastMessageID DESC
-    """
-    cursor.execute(query, (user_id, user_id))
+    """, (user_id, user_id))
+
     pairs = cursor.fetchall()
 
     conversations = []
-    for userA, userB, lastMessageID in pairs:
-        cursor.execute("""
-            SELECT messageID, senderID, recepientID, content, timestamp
-            FROM messages
-            WHERE messageID = %s
-        """, (lastMessageID,))
-        row = cursor.fetchone()
-        last_msg = dict_from_cursor_row(cursor, row)
-        other_id = userB if str(userA) == str(user_id) else userA
-        cursor.execute("SELECT userID, name, avatarUrl FROM users WHERE userID = %s", (other_id,))
-        user_row = cursor.fetchone()
-        user_info = dict_from_cursor_row(cursor, user_row) if user_row else {"userID": other_id}
+    for uA, uB, last_msg_id in pairs:
+        other = uB if str(uA) == str(user_id) else uA
+
+        # Last message
+        cursor.execute("SELECT * FROM messages WHERE messageID=%s", (last_msg_id,))
+        last_msg = dict_from_cursor_row(cursor, cursor.fetchone())
+
+        # User info
+        cursor.execute("SELECT UCID AS userID, name, email FROM users WHERE UCID=%s", (other,))
+        user_info = dict_from_cursor_row(cursor, cursor.fetchone()) or {"userID": other}
 
         conversations.append({
-            "conversationWith": other_id,
+            "conversationWith": other,
             "userInfo": user_info,
             "lastMessage": last_msg
         })
@@ -164,9 +177,9 @@ def get_user_conversations():
 
 @app.route('/replyTo', methods=['POST'])
 def reply_to():
-    data = request.get_json() or {}
+    data = request.get_json()
     post_id = data.get("postID")
-    buyer_id = data.get("clientID")
+    client_id = data.get("clientID")
 
     if not post_id or not client_id:
         return jsonify({"error": "postID and clientID required"}), 400
@@ -174,6 +187,7 @@ def reply_to():
     cursor = con.cursor()
     cursor.execute("SELECT ownerID FROM posts WHERE postID=%s", (post_id,))
     row = cursor.fetchone()
+
     if not row:
         cursor.close()
         return jsonify({"error": "Post not found"}), 404
@@ -181,121 +195,78 @@ def reply_to():
     owner_id = row[0]
 
     cursor.execute("""
-        SELECT messageID, senderID, recepientID, content, timestamp
+        SELECT *
         FROM messages
-        WHERE (senderID=%s AND recepientID=%s)
-           OR (senderID=%s AND recepientID=%s)
+        WHERE (senderID=%s AND recipientID=%s)
+           OR (senderID=%s AND recipientID=%s)
         ORDER BY timestamp ASC
-    """, (buyer_id, owner_id, owner_id, buyer_id))
-    msgs = cursor.fetchall()
-    cols = [d[0] for d in cursor.description] if cursor.description else []
-    messages = [dict(zip(cols, r)) for r in msgs]
+    """, (client_id, owner_id, owner_id, client_id))
 
-    cursor.execute("SELECT userID, name, email, phoneNumber, avatarUrl FROM users WHERE userID=%s", (owner_id,))
-    owner_info = cursor.fetchone()
-    owner_info = dict_from_cursor_row(cursor, owner_info) if owner_info else {"userID": owner_id}
+    rows = cursor.fetchall()
+    cols = [d[0] for d in cursor.description]
+    msgs = [dict(zip(cols, r)) for r in rows]
+
+
+    # Owner info
+    cursor.execute("SELECT UCID AS userID, name, email FROM users WHERE UCID=%s", (owner_id,))
+    owner_info = dict_from_cursor_row(cursor, cursor.fetchone())
 
     cursor.close()
 
     return jsonify({
         "ownerID": owner_id,
         "ownerInfo": owner_info,
-        "messages": messages
+        "messages": msgs
     }), 200
 
 @app.route('/sendMessage', methods=['POST'])
 def send_message_http():
-    data = request.get_json() or {}
-    sender = data.get('senderID')
-    recipient = data.get('recepientID')
-    content = (data.get('content') or '').strip()
+    data = request.get_json()
+    sender = data.get("senderID")
+    recipient = data.get("recipientID")
+    content = (data.get("content") or "").strip()
+
     if not sender or not recipient or not content:
-        return jsonify({'error': 'senderID, recepientID, content required'}), 400
+        return jsonify({"error": "senderID, recipientID, content required"}), 400
 
-    try:
-        cursor = con.cursor()
-        cursor.execute(
-            "INSERT INTO messages (senderID, recepientID, content) VALUES (%s,%s,%s)",
-            (sender, recipient, content),
-        )
-        con.commit()
-        mid = cursor.lastrowid
-        cursor.execute(
-            "SELECT messageID, senderID, recepientID, content, timestamp FROM messages WHERE messageID=%s",
-            (mid,),
-        )
-        row = cursor.fetchone()
-        msg = dict_from_cursor_row(cursor, row)
-        cursor.close()
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
+    msg = save_message(sender, recipient, content)
 
-    try:
-        socketio.emit('private_message', msg, room=f"user:{recipient}")
-        socketio.emit('private_message', msg, room=f"user:{sender}")
-    except Exception:
-        pass
+    socketio.emit("new_message", msg, room=f"user:{recipient}")
+    socketio.emit("new_message", msg, room=f"user:{sender}")
 
     return jsonify(msg), 200
 
-
 # SocketIO endpoints for message handling
+
 @socketio.on('connect')
 def on_connect(auth):
     user_id = None
     if auth and isinstance(auth, dict):
-        user_id = auth.get('userID')
+        user_id = auth.get("userID")
     if not user_id:
-        user_id = request.args.get('userID')
+        user_id = request.args.get("userID")
+
     if user_id:
-        room = f"user:{user_id}"
-        join_room(room)
-        emit('joined', {'room': room})
-    emit('connected', {'ok': True})
+        join_room(f"user:{user_id}")
+        emit("joined", {"room": f"user:{user_id}"})
 
-@socketio.on('join')
-def on_join(data):
-    room = data.get('room')
-    if room:
-        join_room(room)
-        emit('joined', {'room': room})
+    emit("connected", {"ok": True})
 
-@socketio.on('leave')
-def on_leave(data):
-    room = data.get('room')
-    if room:
-        leave_room(room)
-        emit('left', {'room': room})
 
-@socketio.on('private_message')
-def on_private_message(data):
-    sender = data.get('senderID')
-    recipient = data.get('recepientID')
-    content = (data.get('content') or '').strip()
+@socketio.on('send_message')
+def on_ws_message(data):
+    sender = data.get("senderID")
+    recipient = data.get("recipientID")
+    content = (data.get("content") or "").strip()
+
     if not sender or not recipient or not content:
-        return emit('error', {'message': 'senderID, recepientID, content required'})
+        return emit("error", {"message": "Missing fields"})
 
-    try:
-        cursor = con.cursor()
-        cursor.execute(
-            "INSERT INTO messages (senderID, recepientID, content) VALUES (%s,%s,%s)",
-            (sender, recipient, content),
-        )
-        con.commit()
-        mid = cursor.lastrowid
-        cursor.execute(
-            "SELECT messageID, senderID, recepientID, content, timestamp FROM messages WHERE messageID=%s",
-            (mid,),
-        )
-        row = cursor.fetchone()
-        msg = dict_from_cursor_row(cursor, row)
-        cursor.close()
-    except Exception as e:
-        msg = {'senderID': sender, 'recepientID': recipient, 'content': content, 'error': str(e)}
+    msg = save_message(sender, recipient, content)
 
-    emit('private_message', msg, room=f"user:{recipient}")
-    emit('private_message', msg, room=f"user:{sender}")
+    emit("new_message", msg, room=f"user:{recipient}")
+    emit("new_message", msg, room=f"user:{sender}")
+
 
 if __name__ == "__main__":
-    print("Connecting to DB...")
-    socketio.run(app, host="0.0.0.0", port=5000, debug=True)  
+    socketio.run(app, host="0.0.0.0", port=5000, debug=True)

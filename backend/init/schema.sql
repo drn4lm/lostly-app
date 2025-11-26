@@ -10,8 +10,9 @@ CREATE TABLE IF NOT EXISTS posts (
     ownerID INT NOT NULL,
     name VARCHAR(50),
     status BOOLEAN,
-    type BOOLEAN
-    locationCode VARCHAR(50)
+    postType BOOLEAN,
+    locationCode VARCHAR(50),
+    FOREIGN KEY (ownerID) REFERENCES users(UCID)
 );
 
 CREATE TABLE IF NOT EXISTS items (
@@ -24,19 +25,25 @@ CREATE TABLE IF NOT EXISTS items (
 CREATE TABLE IF NOT EXISTS messages (
     messageID INT AUTO_INCREMENT PRIMARY KEY,
     senderID INT NOT NULL,
-    recepientID INT NOT NULL,
+    recipientID INT NOT NULL,
     content TEXT NOT NULL,
-    timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
+    timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
-INSERT INTO posts (postID, name, status, type, locationCode)
+INSERT INTO users (UCID, name, email, password)
 VALUES
-(1, 'Alice', TRUE, FALSE, 'LOC001'),
-(2, 'Bob', FALSE, TRUE, 'LOC002'),
-(3, 'Charlie', TRUE,  FALSE, 'LOC003');
+(1, 'Test User', 'test@example.com', 'hashed_password_here'),
+(2, 'Bob User', 'bob@example.com', 'hashed_password_here'),
+(3, 'Charlie User', 'charlie@example.com', 'hashed_password_here');
+
+INSERT INTO posts (postID, ownerID, name, status, postType, locationCode)
+VALUES
+(1, 1, 'Alice', TRUE, FALSE, 'LOC001'),
+(2, 2, 'Bob', FALSE, TRUE, 'LOC002'),
+(3, 3, 'Charlie', TRUE,  FALSE, 'LOC003');
 
 INSERT INTO items (itemID, description, category, quantity)
 VALUES
-(1, 'Phone', TRUE, 'Electronic', 1),
-(2, 'Dog', FALSE, 'Pet', 1),
-(3, 'Banana', TRUE, 'Food', 12);
+(1, 'Phone', 'Electronic', 1),
+(2, 'Dog', 'Pet', 1),
+(3, 'Banana', 'Food', 12);
