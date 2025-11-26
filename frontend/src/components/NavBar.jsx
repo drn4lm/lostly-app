@@ -30,6 +30,9 @@ const NavBar = () => {
                 <Link to={"/browse"} className="text-sm font-medium text-muted-foreground hover:text-foreground transition-smooth text-base-200">
                     Browse Items
                 </Link>
+                <Link to={"/inbox"} className="text-sm font-medium text-muted-foreground hover:text-foreground transition-smooth text-base-200">
+                    Inbox
+                </Link>
             </div>
 
           </div>

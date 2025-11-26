@@ -2,3 +2,5 @@ Flask
 mysql-connector-python
 python-dotenv
 flask-cors
+flask-login
+flask-socketio

@@ -3,6 +3,7 @@ import { useParams } from 'react-router'
 import api from '../lib/axios'
 import { useAuth } from '../contexts/AuthContext'
 import { connectSocket, getSocket, disconnectSocket } from '../lib/socket'
+import NavBar from '../components/NavBar'
 
 const MessagePage = () => {
   const { id: otherId } = useParams()
@@ -76,6 +77,8 @@ const MessagePage = () => {
   }
 
   return (
+    <>
+      <NavBar />
     <div className="container mx-auto px-6 py-8">
       <h2 className="text-2xl font-semibold mb-4">Conversation</h2>
       {loading && <div>Loading...</div>}
@@ -94,6 +97,8 @@ const MessagePage = () => {
         <button className="btn btn-primary" onClick={sendMessage}>Send</button>
       </div>
     </div>
+  </>
+
   )
 }
 
