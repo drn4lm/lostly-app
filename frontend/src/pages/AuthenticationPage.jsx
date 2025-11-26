@@ -1,24 +1,42 @@
 import { useState } from "react";
+import { useNavigate } from "react-router";
+import toast from "react-hot-toast";
 import NavBar from "../components/NavBar";
+import { useAuth } from "../contexts/AuthContext";
 
 const AuthenticationPage = () => {
-
+  const navigate = useNavigate();
+  const { login, register } = useAuth();
   const [isLogin, setIsLogin] = useState(true);
-  const [form, setForm] = useState({ email: "", password: "", name: "" });
+  const [form, setForm] = useState({ email: "", password: "", username: "" });
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setLoading(true);
     if (isLogin) {
-      console.log("Logging in:", form);
-      // call /login endpoint here
+      const res = await login(form.email, form.password);
+      if (res.success) {
+        toast.success("Logged in successfully!");
+        navigate("/");
+      } else {
+        toast.error(res.error);
+      }
     } else {
-      console.log("Signing up:", form);
-      // call /signup endpoint here
+      const res = await register(form.username, form.email, form.password);
+      if (res.success) {
+        toast.success("Account created! Please log in.");
+        setIsLogin(true);
+        setForm({ email: "", password: "", username: "" });
+      } else {
+        toast.error(res.error);
+      }
     }
+    setLoading(false);
   };
 
   return (

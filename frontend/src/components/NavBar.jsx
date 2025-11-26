@@ -1,8 +1,18 @@
-import {Link} from "react-router"
-import {PlusIcon, Search, LogIn} from "lucide-react"
+import {Link, useNavigate} from "react-router"
+import {PlusIcon, Search, LogIn, LogOut} from "lucide-react"
+import { useAuth } from "../contexts/AuthContext"
+import toast from "react-hot-toast"
 
 
 const NavBar = () => {
+    const { user, logout } = useAuth()
+    const navigate = useNavigate()
+
+    const handleLogout = async () => {
+      await logout()
+      toast.success("Logged out successfully!")
+      navigate("/")
+    }
 
     return (
     <nav className="sticky top-0 z-50 bg-card/95 backdrop-blur-sm border-b border-border shadow-soft bg-neutral">
@@ -31,14 +41,24 @@ const NavBar = () => {
                 <span>Post Item</span>
                 </Link>
             </div>
-            <div>
+            {user ? (
+              <div className="flex items-center gap-4">
+                <div className="text-sm text-base-200">
+                  <span className="font-semibold">{user.username}</span>
+                </div>
+                <button onClick={handleLogout} className="btn btn-secondary">
+                  <LogOut className="size-5" />
+                  <span>Log Out</span>
+                </button>
+              </div>
+            ) : (
+              <div>
                 <Link to={"/auth"} className="btn btn-secondary">
                 <LogIn className="size-5" />
                 <span>Sign In</span>
                 </Link>
-            </div>
-
-
+              </div>
+            )}
           </div>
         </div>
       </div>

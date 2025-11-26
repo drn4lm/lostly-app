@@ -80,7 +80,7 @@ const BrowsePage = () => {
     <div>
       <NavBar />
       <div className="container mx-auto px-6 py-8">
-        <h2 className="text-2xl font-semibold mb-4">Browse Lost & Found</h2>
+        <h2 className="text-2xl font-semibold mb-4">Browse items</h2>
 
         <div className="flex flex-col md:flex-row md:items-center md:gap-4 mb-6 gap-4">
           <div className="flex items-center gap-2 flex-1">
