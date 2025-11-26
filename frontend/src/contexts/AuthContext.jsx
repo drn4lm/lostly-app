@@ -41,10 +41,7 @@ export const AuthProvider = ({ children }) => {
   const login = async (email, password) => {
     try {
       const res = await api.post('/login', { email, password })
-      const userData = {
-        email: email,
-        username: res.data.message.split('as ')[1] || email, // extract username from message
-      }
+      const userData = res.data.user || { email }
       setUser(userData)
       // Store token (backend uses session, but you can store email/id if needed)
       localStorage.setItem('token', 'session-based')

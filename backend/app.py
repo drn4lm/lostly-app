@@ -107,7 +107,11 @@ def login():
 
     user_obj = User(user['id'], user['username'], user['email'], user['password_hash'])
     login_user(user_obj)
-    return jsonify({"message": f"Logged in as {user['username']}"}), 200
+    # Return structured user data so frontend can store id/username
+    return jsonify({
+        "message": f"Logged in as {user['username']}",
+        "user": {"id": user['id'], "username": user['username'], "email": user['email']}
+    }), 200
 
 @app.route('/logout', methods=['POST'])
 @login_required
