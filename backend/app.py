@@ -4,6 +4,8 @@ from dotenv import load_dotenv
 import os
 from pathlib import Path
 import time
+from werkzeug.security import generate_password_hash, check_password_hash
+from flask_login import LoginManager, login_user, logout_user, login_required, UserMixin, current_user
 from flask_cors import CORS
 
 env_path = Path(__file__).parent / ".env"
@@ -39,6 +41,72 @@ for i in range(max_retries):
         time.sleep(3)
 else:
     raise Exception("Could not connect to MySQL after several attempts")
+
+login_manager = LoginManager()
+login_manager.init_app(app)
+login_manager.login_view = 'login'
+
+class User(UserMixin):
+    def __init__(self, id, username, email, password_hash):
+        self.id = id
+        self.username = username
+        self.email = email
+        self.password_hash = password_hash
+
+@login_manager.user_loader
+def load_user(user_id):
+    cursor = con.cursor(dictionary=True)
+    cursor.execute("SELECT * FROM users WHERE id=%s", (user_id,))
+    user = cursor.fetchone()
+    cursor.close()
+    if user:
+        return User(user['id'], user['username'], user['email'], user['password_hash'])
+    return None
+
+
+@app.route('/register', methods=['POST'])
+def register():
+    data = request.get_json()
+    required = ['username', 'email', 'password']
+    missing = [field for field in required if field not in data]
+    if missing:
+        return jsonify({"error": f"Missing fields: {', '.join(missing)}"}), 400
+
+    cursor = con.cursor(dictionary=True)
+    cursor.execute("SELECT * FROM users WHERE username=%s OR email=%s", (data['username'], data['email']))
+    if cursor.fetchone():
+        cursor.close()
+        return jsonify({"error": "Username or email already exists"}), 400
+
+    hashed = generate_password_hash(data['password'])
+    cursor.execute(
+        "INSERT INTO users (username, email, password_hash) VALUES (%s, %s, %s)",
+        (data['username'], data['email'], hashed)
+    )
+    con.commit()
+    cursor.close()
+    return jsonify({"message": "User registered successfully"}), 201
+
+@app.route('/login', methods=['POST'])
+def login():
+    data = request.get_json()
+    cursor = con.cursor(dictionary=True)
+    cursor.execute("SELECT * FROM users WHERE email=%s", (data.get('email'),))
+    user = cursor.fetchone()
+    cursor.close()
+
+    if not user or not check_password_hash(user['password_hash'], data.get('password')):
+        return jsonify({"error": "Invalid credentials"}), 401
+
+    user_obj = User(user['id'], user['username'], user['email'], user['password_hash'])
+    login_user(user_obj)
+    return jsonify({"message": f"Logged in as {user['username']}"}), 200
+
+@app.route('/logout', methods=['POST'])
+@login_required
+def logout():
+    logout_user()
+    return jsonify({"message": "Logged out"}), 200
 
 @app.route('/getTable', methods=['GET'])
 def get_tables():
