@@ -259,8 +259,8 @@ def get_user_conversations():
         cursor.execute("SELECT * FROM messages WHERE messageID=%s", (last_msg_id,))
         last_msg = dict_from_cursor_row(cursor, cursor.fetchone())
 
-        # User info
-        cursor.execute("SELECT UCID AS userID, name, email FROM users WHERE UCID=%s", (other,))
+        # User info (use new column names: id, username)
+        cursor.execute("SELECT id AS userID, username AS name, email FROM users WHERE id=%s", (other,))
         user_info = dict_from_cursor_row(cursor, cursor.fetchone()) or {"userID": other}
 
         conversations.append({
@@ -304,8 +304,8 @@ def reply_to():
     msgs = [dict(zip(cols, r)) for r in rows]
 
 
-    # Owner info
-    cursor.execute("SELECT UCID AS userID, name, email FROM users WHERE UCID=%s", (owner_id,))
+    # Owner info (use new column names: id, username)
+    cursor.execute("SELECT id AS userID, username AS name, email FROM users WHERE id=%s", (owner_id,))
     owner_info = dict_from_cursor_row(cursor, cursor.fetchone())
 
     cursor.close()
