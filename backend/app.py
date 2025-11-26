@@ -13,9 +13,16 @@ env_path = Path(__file__).parent / ".env"
 load_dotenv(dotenv_path=env_path)
 
 app = Flask(__name__)
-socketio = SocketIO(app, cors_allowed_origins="*")  
 app.secret_key = os.getenv('SECRET_KEY', 'dev-secret-key-change-in-production')
-CORS(app, supports_credentials=True, resources={r"/*": {"origins": "*", "allow_headers": ["Content-Type", "Authorization"]}})
+
+# Determine allowed frontend origins for CORS (do NOT use '*' when sending credentials)
+# Allow multiple dev hosts by default; can be overridden with FRONTEND_URLS env var (comma separated)
+default_frontends = os.getenv('FRONTEND_URLS', 'http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173')
+FRONTEND_ORIGINS = [u.strip() for u in default_frontends.split(',') if u.strip()]
+
+# Configure CORS and SocketIO to accept requests from the frontend origins
+CORS(app, supports_credentials=True, resources={r"/*": {"origins": FRONTEND_ORIGINS, "allow_headers": ["Content-Type", "Authorization"]}})
+socketio = SocketIO(app, cors_allowed_origins=FRONTEND_ORIGINS)
 
 def get_connection():
     """Get a valid database connection, reconnecting if necessary"""
@@ -50,8 +57,8 @@ login_manager.init_app(app)
 login_manager.login_view = 'login'
 
 # Configure session to work with CORS
-app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
-app.config['SESSION_COOKIE_SECURE'] = False  # Set to True if using HTTPS
+app.config['SESSION_COOKIE_SAMESITE'] = os.getenv('SESSION_SAMESITE', 'Lax')
+app.config['SESSION_COOKIE_SECURE'] = os.getenv('SESSION_COOKIE_SECURE', 'False').lower() in ('1', 'true', 'yes')
 
 class User(UserMixin):
     def __init__(self, id, username, email, password_hash):
@@ -69,6 +76,19 @@ def load_user(user_id):
     if user:
         return User(user['id'], user['username'], user['email'], user['password_hash'])
     return None
+
+
+# Ensure CORS headers are present on every response (including errors)
+@app.after_request
+def add_cors_headers(response):
+    origin = request.headers.get('Origin')
+    if origin and origin in FRONTEND_ORIGINS:
+        response.headers['Access-Control-Allow-Origin'] = origin
+    # allow common headers and credentials
+    response.headers['Access-Control-Allow-Credentials'] = 'true'
+    response.headers['Access-Control-Allow-Headers'] = 'Content-Type,Authorization'
+    response.headers['Access-Control-Allow-Methods'] = 'GET,POST,PUT,DELETE,OPTIONS'
+    return response
 
 
 @app.route('/register', methods=['POST'])
@@ -175,6 +195,7 @@ def post_items():
         return jsonify({"message": "Item inserted successfully"}), 200
     except Exception as e:
         return jsonify({"error": str(e)}), 500
+
 @app.route('/deletePost', methods=['DELETE'])
 def delete_items():
     data = request.get_json()
@@ -220,20 +241,24 @@ def get_history():
     if not u1 or not u2:
         return jsonify({"error": "Missing user1 or user2"}), 400
 
-    cursor = con.cursor()
-    cursor.execute("""
-        SELECT messageID, senderID, recipientID, content, timestamp 
-        FROM messages
-        WHERE (senderID=%s AND recipientID=%s)
-           OR (senderID=%s AND recipientID=%s)
-        ORDER BY timestamp ASC
-    """, (u1, u2, u2, u1))
+    try:
+        conn = get_connection()
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute("""
+            SELECT messageID, senderID, recipientID, content, timestamp 
+            FROM messages
+            WHERE (senderID=%s AND recipientID=%s)
+               OR (senderID=%s AND recipientID=%s)
+            ORDER BY timestamp ASC
+        """, (u1, u2, u2, u1))
 
-    rows = cursor.fetchall()
-    cols = [d[0] for d in cursor.description]
-    cursor.close()
+        rows = cursor.fetchall()
+        cursor.close()
 
-    return jsonify([dict(zip(cols, r)) for r in rows]), 200
+        return jsonify(rows), 200
+    except Exception as e:
+        print(f"Error in getHistory: {e}")
+        return jsonify({"error": str(e)}), 500
     
 @app.route('/getUserConversations', methods=['GET'])
 def get_user_conversations():
@@ -241,40 +266,54 @@ def get_user_conversations():
     if not user_id:
         return jsonify({"error": "Missing userID"}), 400
 
-    cursor = con.cursor()
-    cursor.execute("""
-        SELECT
-            LEAST(senderID, recipientID) AS userA,
-            GREATEST(senderID, recipientID) AS userB,
-            MAX(messageID) AS lastMessageID
-        FROM messages
-        WHERE senderID=%s OR recipientID=%s
-        GROUP BY userA, userB
-        ORDER BY lastMessageID DESC
-    """, (user_id, user_id))
+    try:
+        conn = get_connection()
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute("""
+            SELECT
+                LEAST(senderID, recipientID) AS userA,
+                GREATEST(senderID, recipientID) AS userB,
+                MAX(messageID) AS lastMessageID
+            FROM messages
+            WHERE senderID=%s OR recipientID=%s
+            GROUP BY userA, userB
+            ORDER BY lastMessageID DESC
+        """, (user_id, user_id))
 
-    pairs = cursor.fetchall()
+        pairs = cursor.fetchall()
 
-    conversations = []
-    for uA, uB, last_msg_id in pairs:
-        other = uB if str(uA) == str(user_id) else uA
+        conversations = []
+        for row in pairs:
+            uA = row.get('userA')
+            uB = row.get('userB')
+            last_msg_id = row.get('lastMessageID')
+            other = uB if str(uA) == str(user_id) else uA
 
-        # Last message
-        cursor.execute("SELECT * FROM messages WHERE messageID=%s", (last_msg_id,))
-        last_msg = dict_from_cursor_row(cursor, cursor.fetchone())
+            # Last message
+            cur2 = conn.cursor(dictionary=True)
+            cur2.execute("SELECT * FROM messages WHERE messageID=%s", (last_msg_id,))
+            last_msg = cur2.fetchone()
+            cur2.close()
 
-        # User info (use new column names: id, username)
-        cursor.execute("SELECT id AS userID, username AS name, email FROM users WHERE id=%s", (other,))
-        user_info = dict_from_cursor_row(cursor, cursor.fetchone()) or {"userID": other}
+            # User info (use new column names: id, username)
+            cur3 = conn.cursor(dictionary=True)
+            cur3.execute("SELECT id AS userID, username AS name, email FROM users WHERE id=%s", (other,))
+            user_info = cur3.fetchone() or {"userID": other}
+            cur3.close()
 
-        conversations.append({
-            "conversationWith": other,
-            "userInfo": user_info,
-            "lastMessage": last_msg
-        })
+            conversations.append({
+                "conversationWith": other,
+                "userInfo": user_info,
+                "lastMessage": last_msg
+            })
 
-    cursor.close()
-    return jsonify(conversations), 200
+        cursor.close()
+        return jsonify(conversations), 200
+    except Exception as e:
+        import traceback
+        tb = traceback.format_exc()
+        print(tb)
+        return jsonify({"error": str(e), "trace": tb}), 500
 
 @app.route('/replyTo', methods=['POST'])
 def reply_to():

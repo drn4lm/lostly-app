@@ -3,12 +3,17 @@ import { useParams, Link } from 'react-router-dom'
 import NavBar from '../components/NavBar'
 import api from '../lib/axios'
 import toast from 'react-hot-toast'
+import { useAuth } from '../contexts/AuthContext'
+import { connectSocket, getSocket } from '../lib/socket'
+import { useNavigate } from 'react-router-dom'
 
 const PostDetailPage = () => {
   const { id } = useParams()
   const [post, setPost] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const { user } = useAuth()
+  const navigate = useNavigate()
 
   useEffect(() => {
     const fetchPost = async () => {
@@ -32,10 +37,26 @@ const PostDetailPage = () => {
   }, [id])
 
   const startChat = () => {
-    // Placeholder for future websocket integration.
-    // When ready, this should open a chat panel or connect to a websocket endpoint.
-    console.log('startChat clicked for post', id)
-    toast('Messaging will be available soon')
+    // Ensure user is logged in
+    if (!user || !user.id) {
+      toast.error('You must be logged in to message')
+      navigate('/auth')
+      return
+    }
+
+    try {
+      // connect socket using authenticated user id
+      const sock = getSocket() || connectSocket(user.id)
+      if (sock && sock.connected) {
+        // navigate to conversation with the post owner (use post.postID as recipient)
+        navigate(`/message/${post.postID}`)
+      } else {
+        toast.error('Socket connection failed')
+      }
+    } catch (err) {
+      console.error('startChat error', err)
+      toast.error('Failed to start chat')
+    }
   }
 
   if (loading) return (

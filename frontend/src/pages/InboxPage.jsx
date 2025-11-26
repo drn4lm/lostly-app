@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import api from '../lib/axios'
 import { useAuth } from '../contexts/AuthContext'
+import NavBar from '../components/NavBar'
 
 const InboxPage = () => {
   const { user } = useAuth()
@@ -28,6 +29,8 @@ const InboxPage = () => {
   }, [user])
 
   return (
+    <>
+      <NavBar />
     <div className="container mx-auto px-6 py-8">
       <h2 className="text-2xl font-semibold mb-4">Inbox</h2>
       {loading && <div>Loading...</div>}
@@ -48,6 +51,7 @@ const InboxPage = () => {
         ))}
       </div>
     </div>
+    </>
   )
 }
 
