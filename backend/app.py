@@ -12,7 +12,8 @@ env_path = Path(__file__).parent / ".env"
 load_dotenv(dotenv_path=env_path)
 
 app=Flask(__name__)
-CORS(app, resources={r"/*": {"origins": "*"}})
+app.secret_key = os.getenv('SECRET_KEY', 'dev-secret-key-change-in-production')
+CORS(app, supports_credentials=True, resources={r"/*": {"origins": "*", "allow_headers": ["Content-Type", "Authorization"]}})
 
 def get_connection():
     """Get a valid database connection, reconnecting if necessary"""
@@ -45,6 +46,10 @@ else:
 login_manager = LoginManager()
 login_manager.init_app(app)
 login_manager.login_view = 'login'
+
+# Configure session to work with CORS
+app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
+app.config['SESSION_COOKIE_SECURE'] = False  # Set to True if using HTTPS
 
 class User(UserMixin):
     def __init__(self, id, username, email, password_hash):

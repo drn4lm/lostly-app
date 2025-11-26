@@ -58,14 +58,14 @@ const AuthenticationPage = () => {
             {!isLogin && (
               <div className="form-control">
                 <label className="label">
-                  <span className="label-text font-semibold">Name</span>
+                  <span className="label-text font-semibold">Username</span>
                 </label>
                 <input
                   type="text"
-                  name="name"
-                  placeholder="John Doe"
+                  name="username"
+                  placeholder="johndoe"
                   className="input input-bordered"
-                  value={form.name}
+                  value={form.username}
                   onChange={handleChange}
                   required
                 />
@@ -103,8 +103,8 @@ const AuthenticationPage = () => {
             </div>
 
             <div className="form-control mt-6">
-              <button className="btn btn-primary w-full" type="submit">
-                {isLogin ? "Sign In" : "Sign Up"}
+              <button className="btn btn-primary w-full" type="submit" disabled={loading}>
+                {loading ? "Loading..." : isLogin ? "Sign In" : "Sign Up"}
               </button>
             </div>
           </form>
