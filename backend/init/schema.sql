@@ -26,8 +26,4 @@ VALUES
 (2, 'Bob', FALSE, 9876543210, 'LOC002'),
 (3, 'Charlie', TRUE, 5556667777, 'LOC003');
 
--- INSERT INTO items (itemID, description, category, quantity)
--- VALUES
--- (1, 'Phone', TRUE, 'Electronic', 1),
--- (2, 'Dog', FALSE, 'Pet', 1),
--- (3, 'Banana', TRUE, 'Food', 12);
+

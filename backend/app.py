@@ -52,6 +52,29 @@ def load_user(user_id):
     return None
 
 
+@app.route('/register', methods=['POST'])
+def register():
+    data = request.get_json()
+    required = ['username', 'email', 'password']
+    missing = [field for field in required if field not in data]
+    if missing:
+        return jsonify({"error": f"Missing fields: {', '.join(missing)}"}), 400
+
+    cursor = con.cursor(dictionary=True)
+    cursor.execute("SELECT * FROM users WHERE username=%s OR email=%s", (data['username'], data['email']))
+    if cursor.fetchone():
+        cursor.close()
+        return jsonify({"error": "Username or email already exists"}), 400
+
+    hashed = generate_password_hash(data['password'])
+    cursor.execute(
+        "INSERT INTO users (username, email, password_hash) VALUES (%s, %s, %s)",
+        (data['username'], data['email'], hashed)
+    )
+    con.commit()
+    cursor.close()
+    return jsonify({"message": "User registered successfully"}), 201
+
 
 @app.route('/getTable', methods=['GET'])
 def get_tables():
