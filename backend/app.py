@@ -75,6 +75,26 @@ def register():
     cursor.close()
     return jsonify({"message": "User registered successfully"}), 201
 
+@app.route('/login', methods=['POST'])
+def login():
+    data = request.get_json()
+    cursor = con.cursor(dictionary=True)
+    cursor.execute("SELECT * FROM users WHERE email=%s", (data.get('email'),))
+    user = cursor.fetchone()
+    cursor.close()
+
+    if not user or not check_password_hash(user['password_hash'], data.get('password')):
+        return jsonify({"error": "Invalid credentials"}), 401
+
+    user_obj = User(user['id'], user['username'], user['email'], user['password_hash'])
+    login_user(user_obj)
+    return jsonify({"message": f"Logged in as {user['username']}"}), 200
+
+@app.route('/logout', methods=['POST'])
+@login_required
+def logout():
+    logout_user()
+    return jsonify({"message": "Logged out"}), 200
 
 @app.route('/getTable', methods=['GET'])
 def get_tables():
