@@ -11,6 +11,7 @@ env_path = Path(__file__).parent / ".env"
 load_dotenv(dotenv_path=env_path)
 
 app=Flask(__name__)
+app.secret_key = os.getenv("SECRET_KEY", "dev-secret-key")
 
 max_retries = 5
 for i in range(max_retries):
@@ -117,28 +118,94 @@ def get_all_posts():
     return jsonify(results), 200
 
 @app.route('/makePost', methods=['POST'])
+@login_required
 def post_items():
     data = request.get_json()
     cursor = con.cursor()
-    required = ["postID", "name", "status", "phoneNumber", "locationCode"]
 
-    missing_items = [key for key in required if key not in data] #Get missing request data
-
+    required = ["status", "postType", "description"]
+    missing_items = [key for key in required if key not in data]
     if missing_items:
         return jsonify({"error": f"Missing fields: {', '.join(missing_items)}"}), 400
-    
+
+    owner_id = current_user.id
+    name = current_user.username
+
+    # ITEM
+    item = data.get("item", {})
+    item_required = ["description", "category", "quantity"]
+    missing_item = [key for key in item_required if key not in item]
+    if missing_item:
+        return jsonify({"error": f"Missing item fields: {', '.join(missing_item)}"}), 400
+
+    cursor.execute(
+        "INSERT INTO items (description, category, quantity) VALUES (%s, %s, %s)",
+        (item["description"], item["category"], item["quantity"])
+    )
+    item_id = cursor.lastrowid
+
+    # LOCATION
+    location = data.get("location", {})
+    location_required = ["description", "date", "time"]
+    missing_loc = [key for key in location_required if key not in location]
+    if missing_loc:
+        return jsonify({"error": f"Missing location fields: {', '.join(missing_loc)}"}), 400
+
+    cursor.execute(
+        "INSERT INTO locations (description, date, time) VALUES (%s, %s, %s)",
+        (location["description"], location["date"], location["time"])
+    )
+    location_id = cursor.lastrowid
+
+    # INSERT POST
     query = """
-        INSERT INTO posts (postID, name, status, phoneNumber, locationCode)
-        VALUES (%s, %s, %s, %s, %s)
+        INSERT INTO posts (ownerID, name, status, postType, description, itemID, locationID)
+        VALUES (%s, %s, %s, %s, %s, %s, %s)
     """
 
-    values = (data["postID"], data["name"], data["status"], data["phoneNumber"], data["locationCode"] )
+    values = (
+        owner_id,
+        name,
+        data["status"],
+        data["postType"],
+        data["description"],
+        item_id,
+        location_id
+    )
+
+    cursor.execute(query, values)
+    con.commit()
+
+    post_id = cursor.lastrowid
+    cursor.close()
+
+    return jsonify({
+        "message": "Post created successfully",
+        "postID": cursor.lastrowid,  # use the actual inserted post ID
+        "itemID": item_id,
+        "locationID": location_id,
+        "userID": owner_id,
+        "username": name
+    }), 200
+
+@app.route('/deletePost', methods=['DELETE'])
+@login_required
+def delete_items():
+    data = request.get_json()
+    cursor = con.cursor()
+    
+    if "postID" not in data:
+        return jsonify({"error": "Missing field: postID"}), 400
+    
+    query = "DELETE FROM posts WHERE postID = %s"
+    values = (data["postID"],)
 
     cursor.execute(query, values)
     con.commit()
     cursor.close()
 
-    return jsonify({"message": "Item inserted successfully"}), 200
+    return jsonify({"message": f"Item with postID {data['postID']} deleted successfully"}), 200
+
 
 
 if __name__ == "__main__":
