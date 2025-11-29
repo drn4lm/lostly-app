@@ -147,6 +147,23 @@ def save_message(sender, recipient, content):
     cursor.close()
     return msg
 
+@app.route('/updateStatus', methods=['UPDATE'])
+def update_status():
+    data = request.get_json()
+    cursor = con.cursor()
+
+    if "postID" not in data or "status" not in data:
+        return jsonify({"error": "Missing fields: postID and status required"}), 400
+
+    query = "UPDATE posts SET status=%s WHERE postID=%s"
+    values = (data["status"], data["postID"])
+
+    cursor.execute(query, values)
+    con.commit()
+    cursor.close()
+
+    return jsonify({"message": f"Post {data['postID']} status updated to {data['status']}"}), 200
+
 @app.route('/getHistory', methods=['GET'])
 def get_history():
     u1 = request.args.get("user1")
