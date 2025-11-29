@@ -23,21 +23,47 @@ const MessagePage = () => {
         setMessages(res.data || [])
 
         // connect socket
+
+        console.log('Connecting socket for user:', user.id)
         const sock = connectSocket(user.id)
         socketRef.current = sock
 
         sock.on('connected', () => {
-          console.log('socket connected')
+          console.log('socket connected event received')
+        })
+
+        sock.on('joined', (data) => {
+          console.log('joined room:', data)
         })
 
         sock.on('new_message', (msg) => {
+          console.log('new_message received:', msg)
+          console.log('Current user ID:', user.id, 'Other user ID:', otherId)
+          console.log('Message senderID:', msg.senderID, 'Message recipientID:', msg.recipientID)
+          
           // only append messages relevant to this conversation
           const other = String(otherId)
-          if (String(msg.senderID) === other || String(msg.recipientID) === other) {
+          const myId = String(user.id)
+          
+          // Check if this message involves the other user in this conversation
+          const isRelevant = (String(msg.senderID) === other || String(msg.recipientID) === other)
+          // Don't add if I sent it (already added optimistically)
+          const isSentByMe = String(msg.senderID) === myId
+          
+          console.log('isRelevant:', isRelevant, 'isSentByMe:', isSentByMe)
+          
+          if (isRelevant && !isSentByMe) {
+            console.log('Message is for this conversation and from other user, adding to list')
             setMessages((m) => [...m, msg])
             // scroll to bottom
             setTimeout(() => listRef.current?.scrollTo(0, listRef.current.scrollHeight), 50)
+          } else {
+            console.log('Message skipped - either not relevant or sent by me')
           }
+        })
+
+        sock.on('error', (err) => {
+          console.error('Socket error:', err)
         })
       } catch (err) {
         console.error(err)
@@ -52,6 +78,9 @@ const MessagePage = () => {
       const sock = socketRef.current || getSocket()
       if (sock) {
         sock.off('new_message')
+        sock.off('connected')
+        sock.off('joined')
+        sock.off('error')
       }
       // keep connection open for other pages; disconnect only if desired
       // disconnectSocket()
@@ -61,13 +90,16 @@ const MessagePage = () => {
   const sendMessage = () => {
     if (!text.trim() || !user || !user.id) return
     const payload = { senderID: user.id, recipientID: otherId, content: text }
+    console.log('Sending message via socket:', payload)
     const sock = socketRef.current || getSocket()
     if (sock && sock.connected) {
+      console.log('Socket is connected, emitting send_message')
       sock.emit('send_message', payload)
       setMessages((m) => [...m, { senderID: user.id, recipientID: otherId, content: text, timestamp: new Date().toISOString() }])
       setText('')
       setTimeout(() => listRef.current?.scrollTo(0, listRef.current.scrollHeight), 50)
     } else {
+      console.log('Socket not connected, using HTTP fallback')
       // Fallback to HTTP send
       api.post('/sendMessage', payload).then((res) => {
         setMessages((m) => [...m, res.data])

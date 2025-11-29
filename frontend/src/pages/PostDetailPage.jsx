@@ -48,8 +48,8 @@ const PostDetailPage = () => {
       // connect socket using authenticated user id
       const sock = getSocket() || connectSocket(user.id)
       if (sock && sock.connected) {
-        // navigate to conversation with the post owner (use post.postID as recipient)
-        navigate(`/message/${post.postID}`)
+        // navigate to conversation with the post owner
+        navigate(`/message/${post.ownerID}`)
       } else {
         toast.error('Socket connection failed')
       }
