@@ -8,46 +8,65 @@ import NavBar from '../components/NavBar'
 
 
 const CreatePage = () => {
-  // for posts
-  const [name, setName] = useState("") 
-  const [status, setStatus] = useState(false)
-  const [postID, setpostID] = useState("") // might not need on frontend
-  const [location, setLocation] = useState("")
-  const [type, setType] = useState()
+  // Post fields
+  const [postType, setPostType] = useState(0) // 0 = lost, 1 = found
+  const [status, setStatus] = useState(0) // 0 = not returned, 1 = returned to owner
+  const [postDescription, setPostDescription] = useState("")
 
-  // for items
+  // Item fields
+  const [itemDescription, setItemDescription] = useState("")
   const [category, setCategory] = useState("")
-  const [quantity, setQuantity] = useState("")
-  const [itemName, setitemName] = useState("")
-  const [hashtag, setHashtag] = useState("")
-  const [description, setDescription] = useState("")
+  const [quantity, setQuantity] = useState(1)
+
+  // Location fields
+  const [locationDescription, setLocationDescription] = useState("")
+  const [locationDate, setLocationDate] = useState("")
+  const [locationTime, setLocationTime] = useState("")
+
+  // Image (not connected yet)
   const [imageFile, setImageFile] = useState(null)
   const [imagePreview, setImagePreview] = useState(null)
 
-  const [loading, setLoading] = useState("")
+  const [loading, setLoading] = useState(false)
   const navigate = useNavigate()
 
   const handleSubmit = async (e) => {
-
     e.preventDefault()
 
-    if (!name.trim() || !postID.trim() || !status.trim() || !category.trim() || !quantity.trim() || !itemName.trim() || !hashtag.trim()) {
-      toast.error("Please fill all fields")
+    if (!postDescription.trim() || !itemDescription.trim() || !category.trim() || !locationDescription.trim() || !locationDate.trim() || !locationTime.trim()) {
+      toast.error("Please fill all required fields")
       return
     }
 
     setLoading(true)
 
     try {
-      await api.post(`./makePost`, {title, description, status, dueDate, priority})
-      toast.success("Task created successfully")
-      navigate("/")
+      const payload = {
+        status,
+        postType,
+        description: postDescription,
+        item: {
+          description: itemDescription,
+          category,
+          quantity: parseInt(quantity) || 1
+        },
+        location: {
+          description: locationDescription,
+          date: locationDate,
+          time: locationTime
+        }
+      }
+
+      const res = await api.post('/makePost', payload)
+      toast.success("Post created successfully")
+      navigate("/browse")
     } catch (error) {
-      console.log("Error creating note")
-      if (error.response.status === 429) {
-        toast.error("Slow down! You're creating tasks too fast")
+      console.log("Error creating post", error)
+      if (error.response?.status === 401) {
+        toast.error("You must be logged in to create a post")
+        navigate("/auth")
       } else {
-        toast.error("Failed to create task")
+        toast.error(error.response?.data?.error || "Failed to create post")
       }
     } finally {
       setLoading(false)
@@ -69,20 +88,125 @@ const CreatePage = () => {
 
               <div className="form-control">
                 <label className="label">
-                  <span className="label-text text-lg">Item Name</span>
+                  <span className="label-text text-lg">Post Description</span>
                 </label>
-                <input
-                  type="text"
-                  placeholder="Item name here..."
-                  className="input input-bordered input-lg"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
+                <textarea
+                  placeholder="Describe what happened..."
+                  className="textarea textarea-bordered h-24"
+                  value={postDescription}
+                  onChange={(e) => setPostDescription(e.target.value)}
                 />
               </div>
 
               <div className="form-control">
                 <label className="label">
-                  <span className="label-text text-lg">Upload Image</span>
+                  <span className="label-text text-lg">Lost or Found?</span>
+                </label>
+                <div className="flex gap-4">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="postType"
+                      className="radio"
+                      checked={postType === 0}
+                      onChange={() => setPostType(0)}
+                    />
+                    <span className="text-sm">Lost</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="postType"
+                      className="radio"
+                      checked={postType === 1}
+                      onChange={() => setPostType(1)}
+                    />
+                    <span className="text-sm">Found</span>
+                  </label>
+                </div>
+              </div>
+
+              <div className="form-control">
+                <label className="label">
+                  <span className="label-text text-lg">Item Status</span>
+                </label>
+                <div className="flex gap-4">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="status"
+                      className="radio"
+                      checked={status === 0}
+                      onChange={() => setStatus(0)}
+                    />
+                    <span className="text-sm">Not Returned</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="status"
+                      className="radio"
+                      checked={status === 1}
+                      onChange={() => setStatus(1)}
+                    />
+                    <span className="text-sm">Returned to Owner</span>
+                  </label>
+                </div>
+              </div>
+
+              <div className="divider">Item Details</div>
+
+              <div className="form-control">
+                <label className="label">
+                  <span className="label-text text-lg">Item Description</span>
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Black backpack with laptop"
+                  className="input input-bordered"
+                  value={itemDescription}
+                  onChange={(e) => setItemDescription(e.target.value)}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="form-control">
+                  <label className="label">
+                    <span className="label-text">Category</span>
+                  </label>
+                  <select
+                    className="select select-bordered w-full"
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                  >
+                    <option disabled value="">Select category</option>
+                    <option value="Electronics">Electronics</option>
+                    <option value="Personal Items">Personal Items</option>
+                    <option value="Clothing">Clothing</option>
+                    <option value="Books">Books</option>
+                    <option value="Accessories">Accessories</option>
+                    <option value="Miscellaneous">Miscellaneous</option>
+                  </select>
+                </div>
+
+                <div className="form-control">
+                  <label className="label">
+                    <span className="label-text">Quantity</span>
+                  </label>
+                  <input 
+                    type="number"
+                    min="1"
+                    className="input input-bordered w-full"
+                    value={quantity}
+                    onChange={(e) => setQuantity(e.target.value)}
+                    placeholder="Quantity"
+                  />
+                </div>
+              </div>
+
+              <div className="form-control">
+                <label className="label">
+                  <span className="label-text text-lg">Upload Image (optional)</span>
                 </label>
                 <input
                   type="file"
@@ -107,90 +231,55 @@ const CreatePage = () => {
                 )}
               </div>
 
+              <div className="divider">Location Details</div>
+
               <div className="form-control">
                 <label className="label">
-                  <span className="label-text text-lg">Description</span>
+                  <span className="label-text text-lg">Location Description</span>
                 </label>
-                <textarea
-                  placeholder="Describe your task..."
-                  className="textarea textarea-bordered h-40"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
+                <input
+                  type="text"
+                  placeholder="e.g. ICT Building, 2nd floor hallway"
+                  className="input input-bordered"
+                  value={locationDescription}
+                  onChange={(e) => setLocationDescription(e.target.value)}
                 />
               </div>
 
-              <div className="flex flex-col">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-                  <div className="form-control flex flex-row items-center gap-2">
-
-                    <div className="flex gap-4">
-                      <label className="flex items-center gap-2 cursor-pointer">
-                        <input
-                          type="radio"
-                          name="type"
-                          className="radio"
-                          checked={type === 0}
-                          onChange={() => setType(0)}
-                        />
-                        <span className="text-sm">Lost</span>
-                      </label>
-                      <label className="flex items-center gap-2 cursor-pointer">
-                        <input
-                          type="radio"
-                          name="type"
-                          className="radio"
-                          checked={type === 1}
-                          onChange={() => setType(1)}
-                        />
-                        <span className="text-sm">Found</span>
-                      </label>
-                    </div>
-                  </div>
-
-                  {/* <select
-                    className="select select-bordered w-full"
-                    value={status}
-                    onChange={(e) => setStatus(e.target.value)}
-                  >
-                    <option disabled value="">Status</option>
-                    <option value="Pending">Pending</option>
-                    <option value="In-progress">In-progress</option>
-                    <option value="Completed">Completed</option>
-                  </select> */}
-
-                  <select
-                    className="select select-bordered w-full"
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value)}
-                  >
-                    <option disabled value="">Category</option>
-                    <option value="Electronics">Electronics</option>
-                    <option value="Personal Items">Personal Items</option>
-                    <option value="Clothing">Clothing</option>
-                    <option value="Miscellaneous">Miscellaneous</option>
-                  </select>
-
-                  <input 
-                    type="number"
-                    className="input input-bordered w-full"
-                    value={quantity}
-                    onChange={(e) => setQuantity(e.target.value)}
-                    placeholder="Quantity"
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="form-control">
+                  <label className="label">
+                    <span className="label-text">Date</span>
+                  </label>
+                  <input
+                    type="date"
+                    className="input input-bordered"
+                    value={locationDate}
+                    onChange={(e) => setLocationDate(e.target.value)}
                   />
-
                 </div>
 
-                <div className="mt-8" />
-
-                <div className="flex justify-end mt-auto">
-                  <button
-                    type="submit"
-                    className="btn btn-primary btn-lg"
-                    disabled={loading}
-                  >
-                    {loading ? "Creating..." : "Create Post"}
-                  </button>
+                <div className="form-control">
+                  <label className="label">
+                    <span className="label-text">Time</span>
+                  </label>
+                  <input
+                    type="time"
+                    className="input input-bordered"
+                    value={locationTime}
+                    onChange={(e) => setLocationTime(e.target.value)}
+                  />
                 </div>
+              </div>
+
+              <div className="flex justify-end mt-6">
+                <button
+                  type="submit"
+                  className="btn btn-primary btn-lg"
+                  disabled={loading}
+                >
+                  {loading ? "Creating..." : "Create Post"}
+                </button>
               </div>
 
             </form>

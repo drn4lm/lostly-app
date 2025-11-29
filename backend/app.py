@@ -173,93 +173,81 @@ def get_all_posts():
 def post_items():
     try:
         data = request.get_json()
-        connection = get_connection()
-        cursor = connection.cursor()
-        required = ["postID", "name", "status", "phoneNumber", "locationCode"]
+        conn = get_connection()
+        cursor = conn.cursor()
 
-    required = ["status", "postType", "description"]
-    missing_items = [key for key in required if key not in data]
-    if missing_items:
-        return jsonify({"error": f"Missing fields: {', '.join(missing_items)}"}), 400
+        required = ["status", "postType", "description"]
+        missing_items = [key for key in required if key not in data]
+        if missing_items:
+            cursor.close()
+            return jsonify({"error": f"Missing fields: {', '.join(missing_items)}"}), 400
 
-    owner_id = current_user.id
-    name = current_user.username
+        owner_id = current_user.id
+        name = current_user.username
 
-    # ITEM
-    item = data.get("item", {})
-    item_required = ["description", "category", "quantity"]
-    missing_item = [key for key in item_required if key not in item]
-    if missing_item:
-        return jsonify({"error": f"Missing item fields: {', '.join(missing_item)}"}), 400
+        # ITEM
+        item = data.get("item", {})
+        item_required = ["description", "category", "quantity"]
+        missing_item = [key for key in item_required if key not in item]
+        if missing_item:
+            cursor.close()
+            return jsonify({"error": f"Missing item fields: {', '.join(missing_item)}"}), 400
 
-    cursor.execute(
-        "INSERT INTO items (description, category, quantity) VALUES (%s, %s, %s)",
-        (item["description"], item["category"], item["quantity"])
-    )
-    item_id = cursor.lastrowid
+        cursor.execute(
+            "INSERT INTO items (description, category, quantity) VALUES (%s, %s, %s)",
+            (item["description"], item["category"], item["quantity"])
+        )
+        item_id = cursor.lastrowid
 
-    # LOCATION
-    location = data.get("location", {})
-    location_required = ["description", "date", "time"]
-    missing_loc = [key for key in location_required if key not in location]
-    if missing_loc:
-        return jsonify({"error": f"Missing location fields: {', '.join(missing_loc)}"}), 400
+        # LOCATION
+        location = data.get("location", {})
+        location_required = ["description", "date", "time"]
+        missing_loc = [key for key in location_required if key not in location]
+        if missing_loc:
+            cursor.close()
+            return jsonify({"error": f"Missing location fields: {', '.join(missing_loc)}"}), 400
 
-    cursor.execute(
-        "INSERT INTO locations (description, date, time) VALUES (%s, %s, %s)",
-        (location["description"], location["date"], location["time"])
-    )
-    location_id = cursor.lastrowid
+        cursor.execute(
+            "INSERT INTO locations (description, date, time) VALUES (%s, %s, %s)",
+            (location["description"], location["date"], location["time"])
+        )
+        location_id = cursor.lastrowid
 
-    # INSERT POST
-    query = """
-        INSERT INTO posts (ownerID, name, status, postType, description, itemID, locationID)
-        VALUES (%s, %s, %s, %s, %s, %s, %s)
-    """
+        # INSERT POST
+        query = """
+            INSERT INTO posts (ownerID, name, status, postType, description, itemID, locationID)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+        """
 
         values = (
-        owner_id,
-        name,
-        data["status"],
-        data["postType"],
-        data["description"],
-        item_id,
-        location_id
-    )
+            owner_id,
+            name,
+            data["status"],
+            data["postType"],
+            data["description"],
+            item_id,
+            location_id
+        )
 
         cursor.execute(query, values)
-        connection.commit()
+        conn.commit()
+
+        post_id = cursor.lastrowid
         cursor.close()
 
-        return jsonify({"message": "Item inserted successfully"}), 200
+        return jsonify({
+            "message": "Post created successfully",
+            "postID": post_id,
+            "itemID": item_id,
+            "locationID": location_id,
+            "userID": owner_id,
+            "username": name
+        }), 200
     except Exception as e:
+        print(f"Error in makePost: {e}")
+        import traceback
+        traceback.print_exc()
         return jsonify({"error": str(e)}), 500
-
-@app.route('/deletePost', methods=['DELETE'])
-def delete_items():
-    data = request.get_json()
-    cursor = con.cursor()
-    
-    if "postID" not in data:
-        return jsonify({"error": "Missing field: postID"}), 400
-    
-    query = "DELETE FROM posts WHERE postID = %s"
-    values = (data["postID"],)
-
-    cursor.execute(query, values)
-    con.commit()
-
-    post_id = cursor.lastrowid
-    cursor.close()
-
-    return jsonify({
-        "message": "Post created successfully",
-        "postID": cursor.lastrowid,  # use the actual inserted post ID
-        "itemID": item_id,
-        "locationID": location_id,
-        "userID": owner_id,
-        "username": name
-    }), 200
 
 @app.route('/deletePost', methods=['DELETE'])
 @login_required
@@ -454,9 +442,15 @@ def on_connect(auth):
     if not user_id:
         user_id = request.args.get("userID")
 
+    print(f"Socket connected - user_id: {user_id}, auth: {auth}")
+    
     if user_id:
-        join_room(f"user:{user_id}")
-        emit("joined", {"room": f"user:{user_id}"})
+        room_name = f"user:{user_id}"
+        join_room(room_name)
+        print(f"User {user_id} joined room: {room_name}")
+        emit("joined", {"room": room_name})
+    else:
+        print("WARNING: Socket connected but no user_id provided")
 
     emit("connected", {"ok": True})
 
@@ -467,13 +461,27 @@ def on_ws_message(data):
     recipient = data.get("recipientID")
     content = (data.get("content") or "").strip()
 
+    print(f"send_message received - sender: {sender}, recipient: {recipient}, content: {content}")
+
     if not sender or not recipient or not content:
+        print("ERROR: Missing fields in send_message")
         return emit("error", {"message": "Missing fields"})
 
     msg = save_message(sender, recipient, content)
+    print(f"Message saved with ID: {msg.get('messageID')}")
 
-    emit("new_message", msg, room=f"user:{recipient}")
-    emit("new_message", msg, room=f"user:{sender}")
+    # Convert timestamp to string for JSON serialization
+    if 'timestamp' in msg and msg['timestamp']:
+        msg['timestamp'] = msg['timestamp'].strftime('%Y-%m-%d %H:%M:%S')
+
+    # Use socketio.emit with to= to broadcast to all clients in the room
+    recipient_room = f"user:{recipient}"
+    sender_room = f"user:{sender}"
+    
+    print(f"Emitting to rooms: {recipient_room} and {sender_room}")
+    socketio.emit("new_message", msg, to=recipient_room)
+    socketio.emit("new_message", msg, to=sender_room)
+    print(f"Message emitted successfully")
 
 
 if __name__ == "__main__":

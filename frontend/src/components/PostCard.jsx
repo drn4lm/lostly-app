@@ -4,19 +4,24 @@ import { Link } from 'react-router-dom'
 const PostCard = ({ post }) => {
   if (!post) return null
 
-  // normalize possible fields from backend
+  // Extract fields from backend (posts table structure)
   const {
-    id,
     postID,
+    ownerID,
     name,
+    status,      // 0 = not returned, 1 = returned to owner
+    postType,    // 0 = lost, 1 = found
     description,
-    image_url,
-    type,
-    category,
-    status,
-    quantity,
-    hashtag,
-    locationCode,
+    itemID,
+    locationID,
+    // Joined fields from items/locations if available
+    item_description,
+    item_category,
+    item_quantity,
+    location_description,
+    location_date,
+    location_time,
+    image_url
   } = post
 
   return (
@@ -29,23 +34,48 @@ const PostCard = ({ post }) => {
         )}
 
         <div className="flex-1">
-          <h3 className="text-lg font-semibold truncate">{name || postID || 'Untitled'}</h3>
-          {description && <p className="text-sm text-muted mt-2 line-clamp-3">{description}</p>}
+          {/* Lost/Found Badge - prominent at top */}
+          <div className="mb-2">
+            {typeof postType !== 'undefined' && (
+              <span className={`badge badge-lg ${postType === 1 ? 'badge-success' : 'badge-error'}`}>
+                {postType === 1 ? '✓ Found' : '✗ Lost'}
+              </span>
+            )}
+            {status === 1 && (
+              <span className="badge badge-lg badge-info ml-2">Returned</span>
+            )}
+          </div>
+
+          <h3 className="text-lg font-semibold">{name || 'Unknown User'}</h3>
+          {description && <p className="text-sm text-base-content/70 mt-2 line-clamp-2">{description}</p>}
+
+          {/* Item info */}
+          {item_description && (
+            <div className="mt-2 text-sm">
+              <strong>Item:</strong> {item_description}
+            </div>
+          )}
 
           <div className="mt-3 text-sm flex flex-wrap gap-2">
-            {category && <span className="badge">{category}</span>}
-            {typeof type !== 'undefined' && (
-              <span className={`badge ${type === 1 ? 'badge-success' : 'badge-error'}`}>{type === 1 ? 'Found' : 'Lost'}</span>
-            )}
-            {status && <span className="badge badge-ghost">{status}</span>}
-            {quantity != null && <span className="badge">Qty: {quantity}</span>}
-            {hashtag && <span className="badge">{hashtag}</span>}
+            {item_category && <span className="badge badge-outline">{item_category}</span>}
+            {item_quantity != null && <span className="badge badge-ghost">Qty: {item_quantity}</span>}
           </div>
         </div>
 
-        <div className="mt-4 flex items-center justify-between">
-          <div className="text-xs text-muted">Location: {locationCode || '—'}</div>
-          <Link to={`/post/${post.postID || post.id}`} className="btn btn-sm btn-outline">View</Link>
+        <div className="mt-4 flex flex-col gap-2">
+          {location_description && (
+            <div className="text-xs text-base-content/60">
+              📍 {location_description}
+            </div>
+          )}
+          {location_date && (
+            <div className="text-xs text-base-content/60">
+              📅 {location_date} {location_time && `at ${location_time}`}
+            </div>
+          )}
+          <div className="flex justify-end">
+            <Link to={`/post/${postID}`} className="btn btn-sm btn-outline">View Details</Link>
+          </div>
         </div>
       </div>
     </div>
