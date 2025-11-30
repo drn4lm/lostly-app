@@ -9,7 +9,8 @@ CREATE TABLE IF NOT EXISTS items (
     itemID INT AUTO_INCREMENT PRIMARY KEY,
     description VARCHAR(200),
     category VARCHAR(200),
-    quantity INT
+    quantity INT,
+    image_url VARCHAR(500)
 );
 
 CREATE TABLE IF NOT EXISTS locations (

@@ -138,9 +138,11 @@ def post_items():
     if missing_item:
         return jsonify({"error": f"Missing item fields: {', '.join(missing_item)}"}), 400
 
+    image_url = item.get("image_url")  # optional
+
     cursor.execute(
-        "INSERT INTO items (description, category, quantity) VALUES (%s, %s, %s)",
-        (item["description"], item["category"], item["quantity"])
+        "INSERT INTO items (description, category, quantity, image_url) VALUES (%s, %s, %s, %s)",
+        (item["description"], item["category"], item["quantity"], image_url)
     )
     item_id = cursor.lastrowid
 
@@ -181,12 +183,13 @@ def post_items():
 
     return jsonify({
         "message": "Post created successfully",
-        "postID": cursor.lastrowid,  # use the actual inserted post ID
+        "postID": post_id,
         "itemID": item_id,
         "locationID": location_id,
         "userID": owner_id,
         "username": name
     }), 200
+
 
 @app.route('/deletePost', methods=['DELETE'])
 @login_required
