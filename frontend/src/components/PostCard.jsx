@@ -5,7 +5,7 @@ import { formatSimpleDate, formatTime } from '../lib/formatDate'
 const PostCard = ({ post }) => {
   if (!post) return null
 
-  // Extract fields from backend (posts table structure)
+  // extract fields from backend (posts table structure)
   const {
     postID,
     ownerID,
@@ -15,27 +15,28 @@ const PostCard = ({ post }) => {
     description,
     itemID,
     locationID,
-    // Joined fields from items/locations if available
+
+    // joined fields from items/locations if available
     item_description,
     item_category,
     item_quantity,
+    item_image_url,
     location_description,
     location_date,
-    location_time,
-    image_url
+    location_time
   } = post
 
   return (
     <div className="card bg-base-100 shadow-md hover:shadow-lg transition p-4">
       <div className="flex flex-col h-full">
-        {image_url && (
+        {item_image_url && (
           <div className="mb-3">
-            <img src={image_url} alt={name || 'item'} className="w-full h-40 object-cover rounded" />
+            <img src={`http://localhost:5000${item_image_url}`} alt={item_description || 'item'} className="w-full h-40 object-cover rounded" />
           </div>
         )}
 
         <div className="flex-1">
-          {/* Lost/Found Badge - prominent at top */}
+
           <div className="mb-2">
             {typeof postType !== 'undefined' && (
               <span className={`badge badge-lg ${postType === 1 ? 'badge-success' : 'badge-error'}`}>

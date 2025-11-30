@@ -1,11 +1,13 @@
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, send_from_directory
 from flask_socketio import SocketIO, emit, join_room
 import mysql.connector
 from dotenv import load_dotenv
 import os
 from pathlib import Path
 import time
+import uuid
 from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.utils import secure_filename
 from flask_login import LoginManager, login_user, logout_user, login_required, UserMixin, current_user
 from flask_cors import CORS
 
@@ -15,14 +17,22 @@ load_dotenv(dotenv_path=env_path)
 app = Flask(__name__)
 app.secret_key = os.getenv('SECRET_KEY', 'dev-secret-key-change-in-production')
 
-# Determine allowed frontend origins for CORS (do NOT use '*' when sending credentials)
-# Allow multiple dev hosts by default; can be overridden with FRONTEND_URLS env var (comma separated)
+# configure upload folder
+UPLOAD_FOLDER = Path(__file__).parent / 'images'
+UPLOAD_FOLDER.mkdir(exist_ok=True)
+ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
+app.config['UPLOAD_FOLDER'] = str(UPLOAD_FOLDER)
+app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB max file size
+
 default_frontends = os.getenv('FRONTEND_URLS', 'http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173')
 FRONTEND_ORIGINS = [u.strip() for u in default_frontends.split(',') if u.strip()]
 
-# Configure CORS and SocketIO to accept requests from the frontend origins
+# configure CORS and SocketIO to accept requests from the frontend origins
 CORS(app, supports_credentials=True, resources={r"/*": {"origins": FRONTEND_ORIGINS, "allow_headers": ["Content-Type", "Authorization"]}})
 socketio = SocketIO(app, cors_allowed_origins=FRONTEND_ORIGINS)
+
+def allowed_file(filename):
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
 def get_connection():
     """Get a valid database connection, reconnecting if necessary"""
@@ -56,7 +66,6 @@ login_manager = LoginManager()
 login_manager.init_app(app)
 login_manager.login_view = 'login'
 
-# Configure session to work with CORS
 app.config['SESSION_COOKIE_SAMESITE'] = os.getenv('SESSION_SAMESITE', 'Lax')
 app.config['SESSION_COOKIE_SECURE'] = os.getenv('SESSION_COOKIE_SECURE', 'False').lower() in ('1', 'true', 'yes')
 
@@ -77,8 +86,6 @@ def load_user(user_id):
         return User(user['id'], user['username'], user['email'], user['password_hash'])
     return None
 
-
-# Ensure CORS headers are present on every response (including errors)
 @app.after_request
 def add_cors_headers(response):
     origin = request.headers.get('Origin')
@@ -127,7 +134,7 @@ def login():
 
     user_obj = User(user['id'], user['username'], user['email'], user['password_hash'])
     login_user(user_obj)
-    # Return structured user data so frontend can store id/username
+
     return jsonify({
         "message": f"Logged in as {user['username']}",
         "user": {"id": user['id'], "username": user['username'], "email": user['email']}
@@ -138,6 +145,42 @@ def login():
 def logout():
     logout_user()
     return jsonify({"message": "Logged out"}), 200
+
+@app.route('/upload', methods=['POST'])
+@login_required
+def upload_file():
+    """Upload an image file and return the URL"""
+    try:
+        if 'file' not in request.files:
+            return jsonify({"error": "No file part"}), 400
+        
+        file = request.files['file']
+        
+        if file.filename == '':
+            return jsonify({"error": "No selected file"}), 400
+        
+        if file and allowed_file(file.filename):
+
+            ext = file.filename.rsplit('.', 1)[1].lower()
+            filename = f"{uuid.uuid4()}.{ext}"
+            filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+            
+            # Save file
+            file.save(filepath)
+            
+            # Return URL path
+            image_url = f"/images/{filename}"
+            return jsonify({"image_url": image_url}), 200
+        
+        return jsonify({"error": "File type not allowed"}), 400
+    except Exception as e:
+        print(f"Error uploading file: {e}")
+        return jsonify({"error": str(e)}), 500
+
+@app.route('/images/<filename>')
+def serve_image(filename):
+    """Serve uploaded images"""
+    return send_from_directory(app.config['UPLOAD_FOLDER'], filename)
 
 @app.route('/getTable', methods=['GET'])
 def get_tables():
@@ -158,7 +201,7 @@ def get_all_posts():
         connection = get_connection()
         cursor = connection.cursor(dictionary=True)
         
-        # Join posts with items and locations to get all related data
+        # join posts with items and locations to get all related data
         cursor.execute("""
             SELECT 
                 p.postID,
@@ -171,6 +214,7 @@ def get_all_posts():
                 i.description AS item_description,
                 i.category AS item_category,
                 i.quantity AS item_quantity,
+                i.image_url AS item_image_url,
                 l.locationID,
                 l.description AS location_description,
                 l.date AS location_date,
@@ -213,13 +257,13 @@ def post_items():
             cursor.close()
             return jsonify({"error": f"Missing item fields: {', '.join(missing_item)}"}), 400
 
-    image_url = item.get("image_url")  # optional
+        image_url = item.get("image_url")
 
-    cursor.execute(
-        "INSERT INTO items (description, category, quantity, image_url) VALUES (%s, %s, %s, %s)",
-        (item["description"], item["category"], item["quantity"], image_url)
-    )
-    item_id = cursor.lastrowid
+        cursor.execute(
+            "INSERT INTO items (description, category, quantity, image_url) VALUES (%s, %s, %s, %s)",
+            (item["description"], item["category"], item["quantity"], image_url)
+        )
+        item_id = cursor.lastrowid
 
         # LOCATION
         location = data.get("location", {})
@@ -453,7 +497,6 @@ def get_user_conversations():
             last_msg = cur2.fetchone()
             cur2.close()
 
-            # User info (use new column names: id, username)
             cur3 = conn.cursor(dictionary=True)
             cur3.execute("SELECT id AS userID, username AS name, email FROM users WHERE id=%s", (other,))
             user_info = cur3.fetchone() or {"userID": other}
@@ -504,8 +547,7 @@ def reply_to():
     cols = [d[0] for d in cursor.description]
     msgs = [dict(zip(cols, r)) for r in rows]
 
-
-    # Owner info (use new column names: id, username)
+    # Owner info
     cursor.execute("SELECT id AS userID, username AS name, email FROM users WHERE id=%s", (owner_id,))
     owner_info = dict_from_cursor_row(cursor, cursor.fetchone())
 
@@ -572,7 +614,7 @@ def on_ws_message(data):
     msg = save_message(sender, recipient, content)
     print(f"Message saved with ID: {msg.get('messageID')}")
 
-    # Convert timestamp to string for JSON serialization
+    # Convert timestamp to string
     if 'timestamp' in msg and msg['timestamp']:
         msg['timestamp'] = msg['timestamp'].strftime('%Y-%m-%d %H:%M:%S')
 

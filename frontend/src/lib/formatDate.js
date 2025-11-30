@@ -13,17 +13,17 @@ export function formatDate(dateString) {
   const yesterday = new Date(today);
   yesterday.setDate(yesterday.getDate() - 1);
   
-  // Check if today
+  // check if today
   if (date.toDateString() === today.toDateString()) {
     return formatTime(dateString);
   }
   
-  // Check if yesterday
+  // check if yesterday
   if (date.toDateString() === yesterday.toDateString()) {
     return `Yesterday ${formatTime(dateString)}`;
   }
   
-  // Check if this year
+  // check if this year
   if (date.getFullYear() === today.getFullYear()) {
     return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' ' + formatTime(dateString);
   }
@@ -42,7 +42,7 @@ export function formatTime(timeString) {
   
   let date;
   
-  // Check if it's a full datetime string
+  // check if it's a full datetime string
   if (timeString.includes('T') || timeString.includes(' ')) {
     date = new Date(timeString);
   } else {

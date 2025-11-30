@@ -25,7 +25,7 @@ const MyPostsPage = () => {
     try {
       const res = await api.get('/getAllPosts')
       const allPosts = res.data || []
-      // Filter posts by current user's ID
+      // filter posts by current user's ID
       const myPosts = allPosts.filter(post => post.ownerID === user.id)
       setPosts(myPosts)
     } catch (err) {
@@ -68,7 +68,7 @@ const MyPostsPage = () => {
       await api.put('/updatePost', formData)
       toast.success('Post updated successfully')
       closeEditModal()
-      fetchMyPosts() // Refresh the posts list
+      fetchMyPosts() // refresh the posts list
     } catch (err) {
       console.error('Failed to update post', err)
       toast.error(err.response?.data?.error || 'Failed to update post')
@@ -122,6 +122,12 @@ const MyPostsPage = () => {
             {posts.map((post) => (
               <div key={post.postID} className="card bg-base-100 shadow-md hover:shadow-lg transition p-4">
                 <div className="flex flex-col h-full">
+                  {post.item_image_url && (
+                    <div className="mb-3">
+                      <img src={`http://localhost:5000${post.item_image_url}`} alt={post.item_description || 'item'} className="w-full h-40 object-cover rounded" />
+                    </div>
+                  )}
+                  
                   <div className="mb-2">
                     <span className={`badge badge-lg ${post.postType === 1 ? 'badge-success' : 'badge-error'}`}>
                       {post.postType === 1 ? '✓ Found' : '✗ Lost'}
@@ -173,7 +179,7 @@ const MyPostsPage = () => {
         )}
       </div>
 
-      {/* Edit Modal */}
+      {/* edit modal */}
       {editingPost && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-base-100 rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
@@ -185,7 +191,7 @@ const MyPostsPage = () => {
             </div>
 
             <form onSubmit={handleUpdatePost} className="p-6 space-y-6">
-              {/* Post Type & Status */}
+              {/* post type & status */}
               <div className="grid grid-cols-2 gap-4">
                 <div className="form-control">
                   <label className="label">
@@ -216,7 +222,7 @@ const MyPostsPage = () => {
                 </div>
               </div>
 
-              {/* Post Description */}
+              {/* post description */}
               <div className="form-control">
                 <label className="label">
                   <span className="label-text">Post Description</span>
@@ -230,7 +236,7 @@ const MyPostsPage = () => {
 
               <div className="divider">Item Details</div>
 
-              {/* Item Description */}
+              {/* item description */}
               <div className="form-control">
                 <label className="label">
                   <span className="label-text">Item Description</span>
@@ -246,7 +252,7 @@ const MyPostsPage = () => {
                 />
               </div>
 
-              {/* Item Category & Quantity */}
+              {/* item category & quantity */}
               <div className="grid grid-cols-2 gap-4">
                 <div className="form-control">
                   <label className="label">
@@ -289,7 +295,7 @@ const MyPostsPage = () => {
 
               <div className="divider">Location Details</div>
 
-              {/* Location Description */}
+              {/* location description */}
               <div className="form-control">
                 <label className="label">
                   <span className="label-text">Location Description</span>
@@ -305,7 +311,7 @@ const MyPostsPage = () => {
                 />
               </div>
 
-              {/* Location Date & Time */}
+              {/* location date & time */}
               <div className="grid grid-cols-2 gap-4">
                 <div className="form-control">
                   <label className="label">
@@ -338,7 +344,7 @@ const MyPostsPage = () => {
                 </div>
               </div>
 
-              {/* Action Buttons */}
+              {/* action buttons */}
               <div className="flex gap-3 justify-end pt-4">
                 <button type="button" onClick={closeEditModal} className="btn btn-ghost">
                   Cancel

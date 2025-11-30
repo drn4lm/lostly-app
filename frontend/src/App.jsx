@@ -14,7 +14,7 @@ const App = () => {
 
   return (
     <AuthProvider>
-      <div data-theme="night">
+      <div data-theme="lemonade">
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/create" element={<CreatePage />} />
