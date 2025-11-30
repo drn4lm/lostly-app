@@ -4,6 +4,7 @@ import api from '../lib/axios'
 import { useAuth } from '../contexts/AuthContext'
 import { connectSocket, getSocket, disconnectSocket } from '../lib/socket'
 import NavBar from '../components/NavBar'
+import { formatDate } from '../lib/formatDate'
 
 const MessagePage = () => {
   const { id: otherId } = useParams()
@@ -111,21 +112,46 @@ const MessagePage = () => {
   return (
     <>
       <NavBar />
-    <div className="container mx-auto px-6 py-8">
+    <div className="container mx-auto px-6 py-8 max-w-4xl">
       <h2 className="text-2xl font-semibold mb-4">Conversation</h2>
-      {loading && <div>Loading...</div>}
+      {loading && (
+        <div className="flex justify-center items-center py-20">
+          <span className="loading loading-spinner loading-lg"></span>
+        </div>
+      )}
 
-      <div ref={listRef} className="border rounded p-4 h-96 overflow-y-auto bg-base-100">
-        {messages.map((m, idx) => (
-          <div key={idx} className={`mb-3 ${String(m.senderID) === String(user?.id) ? 'text-right' : 'text-left'}`}>
-            <div className="inline-block px-3 py-2 rounded bg-primary/10">{m.content}</div>
-            <div className="text-xs text-muted mt-1">{m.timestamp}</div>
-          </div>
-        ))}
+      <div ref={listRef} className="border border-base-300 rounded-lg p-6 h-[500px] overflow-y-auto bg-base-100 space-y-4">
+        {messages.map((m, idx) => {
+          const isMe = String(m.senderID) === String(user?.id);
+          return (
+            <div key={idx} className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}>
+              <div className={`max-w-[70%] ${isMe ? 'items-end' : 'items-start'} flex flex-col`}>
+                <div 
+                  className={`px-4 py-3 rounded-2xl shadow-sm ${
+                    isMe 
+                      ? 'bg-primary text-primary-content rounded-br-sm' 
+                      : 'bg-base-200 text-base-content rounded-bl-sm'
+                  }`}
+                >
+                  <p className="break-words">{m.content}</p>
+                </div>
+                <div className={`text-xs text-base-content/50 mt-1 px-2`}>
+                  {formatDate(m.timestamp)}
+                </div>
+              </div>
+            </div>
+          );
+        })}
       </div>
 
       <div className="flex gap-2 mt-4">
-        <input className="input input-bordered flex-1" value={text} onChange={(e) => setText(e.target.value)} placeholder="Write a message..." />
+        <input 
+          className="input input-bordered flex-1" 
+          value={text} 
+          onChange={(e) => setText(e.target.value)}
+          onKeyPress={(e) => e.key === 'Enter' && sendMessage()}
+          placeholder="Write a message..." 
+        />
         <button className="btn btn-primary" onClick={sendMessage}>Send</button>
       </div>
     </div>
@@ -133,5 +159,3 @@ const MessagePage = () => {
 
   )
 }
-
-export default MessagePage

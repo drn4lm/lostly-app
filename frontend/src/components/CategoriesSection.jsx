@@ -1,15 +1,46 @@
-import { Wallet, Smartphone, Key, Backpack, Watch, Heart } from "lucide-react";
-
-const categories = [ // hard coded count for now just to see what it will look like in the future
-  { icon: Wallet, label: "Wallets & IDs", count: 127 },
-  { icon: Smartphone, label: "Electronics", count: 89 },
-  { icon: Key, label: "Keys", count: 156 },
-  { icon: Backpack, label: "Bags & Luggage", count: 64 },
-  { icon: Watch, label: "Jewelry & Watches", count: 42 },
-  { icon: Heart, label: "Personal Items", count: 93 },
-];
+import { Wallet, Smartphone, Heart, Backpack } from "lucide-react";
+import { useEffect, useState } from "react";
+import api from "../lib/axios";
 
 const CategorySection = () => {
+  const [categoryCounts, setCategoryCounts] = useState({
+    "Electronics": 0,
+    "Personal Items": 0,
+    "Clothing": 0,
+    "Miscellaneous": 0
+  });
+
+  useEffect(() => {
+    const fetchCounts = async () => {
+      try {
+        const res = await api.get('/getAllPosts');
+        const posts = res.data || [];
+        
+        // Count posts by item_category
+        const counts = {};
+        posts.forEach(post => {
+          const category = post.item_category;
+          if (category) {
+            counts[category] = (counts[category] || 0) + 1;
+          }
+        });
+        
+        setCategoryCounts(counts);
+      } catch (err) {
+        console.error('Failed to fetch category counts', err);
+      }
+    };
+
+    fetchCounts();
+  }, []);
+
+  const categories = [
+    { icon: Smartphone, label: "Electronics", count: categoryCounts["Electronics"] || 0 },
+    { icon: Heart, label: "Personal Items", count: categoryCounts["Personal Items"] || 0 },
+    { icon: Backpack, label: "Clothing", count: categoryCounts["Clothing"] || 0 },
+    { icon: Wallet, label: "Miscellaneous", count: categoryCounts["Miscellaneous"] || 0 },
+  ];
+
   return (
     <section className="py-16 bg-base-200">
       <div className="container mx-auto px-4">
@@ -21,7 +52,7 @@ const CategorySection = () => {
           </p>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl mx-auto">
           {categories.map((category) => {
             const Icon = category.icon;
             return (

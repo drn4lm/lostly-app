@@ -38,7 +38,7 @@ const BrowsePage = () => {
   // Derived list of categories (for filter select)
   const categories = useMemo(() => {
     const set = new Set()
-    posts.forEach((p) => { if (p.category) set.add(p.category) })
+    posts.forEach((p) => { if (p.item_category) set.add(p.item_category) })
     return Array.from(set)
   }, [posts])
 
@@ -47,10 +47,10 @@ const BrowsePage = () => {
     let out = posts.slice()
     if (typeFilter !== 'all') {
       const numeric = Number(typeFilter)
-      out = out.filter((p) => Number(p.type) === numeric)
+      out = out.filter((p) => Number(p.postType) === numeric)
     }
     if (categoryFilter !== 'all') {
-      out = out.filter((p) => p.category === categoryFilter)
+      out = out.filter((p) => p.item_category === categoryFilter)
     }
     if (search.trim()) {
       const q = search.toLowerCase()
@@ -58,7 +58,9 @@ const BrowsePage = () => {
         return (
           (p.name && p.name.toLowerCase().includes(q)) ||
           (p.description && p.description.toLowerCase().includes(q)) ||
-          (p.hashtag && p.hashtag.toLowerCase().includes(q))
+          (p.item_description && p.item_description.toLowerCase().includes(q)) ||
+          (p.item_category && p.item_category.toLowerCase().includes(q)) ||
+          (p.location_description && p.location_description.toLowerCase().includes(q))
         )
       })
     }
@@ -112,6 +114,18 @@ const BrowsePage = () => {
               <option value={9}>9 / page</option>
               <option value={12}>12 / page</option>
             </select>
+
+            <button 
+              className="btn btn-ghost"
+              onClick={() => {
+                setTypeFilter('all')
+                setCategoryFilter('all')
+                setSearch('')
+              }}
+              title="Clear all filters"
+            >
+              Clear
+            </button>
           </div>
         </div>
 

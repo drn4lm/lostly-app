@@ -156,12 +156,32 @@ def get_tables():
 def get_all_posts():
     try:
         connection = get_connection()
-        cursor = connection.cursor()
-        cursor.execute("SELECT * FROM posts;")
-        posts = cursor.fetchall()
-
-        columns = [desc[0] for desc in cursor.description]
-        results = [dict(zip(columns, row)) for row in posts]    
+        cursor = connection.cursor(dictionary=True)
+        
+        # Join posts with items and locations to get all related data
+        cursor.execute("""
+            SELECT 
+                p.postID,
+                p.ownerID,
+                p.name,
+                p.status,
+                p.postType,
+                p.description,
+                i.itemID,
+                i.description AS item_description,
+                i.category AS item_category,
+                i.quantity AS item_quantity,
+                l.locationID,
+                l.description AS location_description,
+                l.date AS location_date,
+                l.time AS location_time
+            FROM posts p
+            LEFT JOIN items i ON p.itemID = i.itemID
+            LEFT JOIN locations l ON p.locationID = l.locationID
+            ORDER BY p.postID DESC
+        """)
+        
+        results = cursor.fetchall()
         cursor.close()
         return jsonify(results), 200
     except Exception as e:
@@ -249,6 +269,87 @@ def post_items():
         traceback.print_exc()
         return jsonify({"error": str(e)}), 500
 
+@app.route('/updatePost', methods=['PUT'])
+@login_required
+def update_post():
+    try:
+        data = request.get_json()
+        conn = get_connection()
+        cursor = conn.cursor(dictionary=True)
+
+        post_id = data.get("postID")
+        if not post_id:
+            cursor.close()
+            return jsonify({"error": "Missing field: postID"}), 400
+
+        # Verify the post exists and belongs to the current user
+        cursor.execute("SELECT * FROM posts WHERE postID = %s", (post_id,))
+        existing_post = cursor.fetchone()
+        
+        if not existing_post:
+            cursor.close()
+            return jsonify({"error": "Post not found"}), 404
+        
+        if existing_post['ownerID'] != current_user.id:
+            cursor.close()
+            return jsonify({"error": "Unauthorized: You can only update your own posts"}), 403
+
+        # Update POST table fields if provided
+        post_updates = {}
+        if "status" in data:
+            post_updates["status"] = data["status"]
+        if "postType" in data:
+            post_updates["postType"] = data["postType"]
+        if "description" in data:
+            post_updates["description"] = data["description"]
+
+        if post_updates:
+            set_clause = ", ".join([f"{key} = %s" for key in post_updates.keys()])
+            values = list(post_updates.values()) + [post_id]
+            cursor.execute(f"UPDATE posts SET {set_clause} WHERE postID = %s", values)
+
+        # Update ITEM table fields if provided
+        item_data = data.get("item", {})
+        if item_data and existing_post['itemID']:
+            item_updates = {}
+            if "description" in item_data:
+                item_updates["description"] = item_data["description"]
+            if "category" in item_data:
+                item_updates["category"] = item_data["category"]
+            if "quantity" in item_data:
+                item_updates["quantity"] = item_data["quantity"]
+
+            if item_updates:
+                set_clause = ", ".join([f"{key} = %s" for key in item_updates.keys()])
+                values = list(item_updates.values()) + [existing_post['itemID']]
+                cursor.execute(f"UPDATE items SET {set_clause} WHERE itemID = %s", values)
+
+        # Update LOCATION table fields if provided
+        location_data = data.get("location", {})
+        if location_data and existing_post['locationID']:
+            location_updates = {}
+            if "description" in location_data:
+                location_updates["description"] = location_data["description"]
+            if "date" in location_data:
+                location_updates["date"] = location_data["date"]
+            if "time" in location_data:
+                location_updates["time"] = location_data["time"]
+
+            if location_updates:
+                set_clause = ", ".join([f"{key} = %s" for key in location_updates.keys()])
+                values = list(location_updates.values()) + [existing_post['locationID']]
+                cursor.execute(f"UPDATE locations SET {set_clause} WHERE locationID = %s", values)
+
+        conn.commit()
+        cursor.close()
+
+        return jsonify({"message": "Post updated successfully", "postID": post_id}), 200
+    except Exception as e:
+        print(f"Error in updatePost: {e}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({"error": str(e)}), 500
+
 @app.route('/deletePost', methods=['DELETE'])
 @login_required
 def delete_items():
@@ -264,8 +365,6 @@ def delete_items():
     cursor.execute(query, values)
     con.commit()
     cursor.close()
-
-    return jsonify({"message": f"Item with postID {data['postID']} deleted successfully"}), 200
 
     return jsonify({"message": f"Item with postID {data['postID']} deleted successfully"}), 200
 

@@ -1,5 +1,6 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
+import { formatSimpleDate, formatTime } from '../lib/formatDate'
 
 const PostCard = ({ post }) => {
   if (!post) return null
@@ -46,15 +47,9 @@ const PostCard = ({ post }) => {
             )}
           </div>
 
-          <h3 className="text-lg font-semibold">{name || 'Unknown User'}</h3>
+          <h3 className="text-lg font-semibold">{item_description || 'Item'}</h3>
+          <p className="text-sm text-base-content/60 mt-1">Posted by: {name || 'Unknown User'}</p>
           {description && <p className="text-sm text-base-content/70 mt-2 line-clamp-2">{description}</p>}
-
-          {/* Item info */}
-          {item_description && (
-            <div className="mt-2 text-sm">
-              <strong>Item:</strong> {item_description}
-            </div>
-          )}
 
           <div className="mt-3 text-sm flex flex-wrap gap-2">
             {item_category && <span className="badge badge-outline">{item_category}</span>}
@@ -70,7 +65,7 @@ const PostCard = ({ post }) => {
           )}
           {location_date && (
             <div className="text-xs text-base-content/60">
-              📅 {location_date} {location_time && `at ${location_time}`}
+              📅 {formatSimpleDate(location_date)} {location_time && `at ${formatTime(location_time)}`}
             </div>
           )}
           <div className="flex justify-end">
