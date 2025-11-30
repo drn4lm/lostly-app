@@ -15,14 +15,12 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
 
-  // Check if user is already logged in on mount
+  // check if user is already logged in on mount
   useEffect(() => {
     const checkAuth = async () => {
       try {
         const token = localStorage.getItem('token')
         if (token) {
-          // Optionally verify token with backend (e.g., /me endpoint)
-          // For now, just restore from localStorage
           const userData = localStorage.getItem('user')
           if (userData) {
             setUser(JSON.parse(userData))
@@ -43,7 +41,7 @@ export const AuthProvider = ({ children }) => {
       const res = await api.post('/login', { email, password })
       const userData = res.data.user || { email }
       setUser(userData)
-      // Store token (backend uses session, but you can store email/id if needed)
+      // store token
       localStorage.setItem('token', 'session-based')
       localStorage.setItem('user', JSON.stringify(userData))
       return { success: true }

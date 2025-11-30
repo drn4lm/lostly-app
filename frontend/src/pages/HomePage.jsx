@@ -8,7 +8,7 @@ const HomePage = () => {
     <div className="min-h-screen bg-base-200 flex flex-col">
       <NavBar />
 
-      {/* Hero Section */}
+      {/* hero section */}
       <section className="text-center py-24 px-6">
         <h1 className="text-5xl font-bold mb-4">Welcome to Lostly</h1>
 
@@ -27,7 +27,7 @@ const HomePage = () => {
         </div>
       </section>
 
-      {/* Features Section */}
+      {/* features section */}
       <section className="container mx-auto px-6 pb-24">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
 

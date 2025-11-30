@@ -8,12 +8,12 @@ const BrowsePage = () => {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
 
-  // Filters
+  // filters
   const [typeFilter, setTypeFilter] = useState('all') // 'all' | '0' | '1'
   const [categoryFilter, setCategoryFilter] = useState('all')
   const [search, setSearch] = useState('')
 
-  // Pagination
+  // pagination
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(9)
 
@@ -35,14 +35,14 @@ const BrowsePage = () => {
     fetchPosts()
   }, [])
 
-  // Derived list of categories (for filter select)
+  // derived list of categories (for filter select)
   const categories = useMemo(() => {
     const set = new Set()
     posts.forEach((p) => { if (p.item_category) set.add(p.item_category) })
     return Array.from(set)
   }, [posts])
 
-  // Apply filters
+  // apply filters
   const filtered = useMemo(() => {
     let out = posts.slice()
     if (typeFilter !== 'all') {
@@ -67,10 +67,10 @@ const BrowsePage = () => {
     return out
   }, [posts, typeFilter, categoryFilter, search])
 
-  // Reset to first page when filters change
+  // reset to first page when filters change
   useEffect(() => setPage(1), [typeFilter, categoryFilter, search, pageSize])
 
-  // Pagination calculations
+  // pagination calculations
   const total = filtered.length
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
   const paginated = useMemo(() => {
@@ -142,14 +142,12 @@ const BrowsePage = () => {
           ))}
         </div>
 
-        {/* Pagination controls */}
         {total > 0 && (
           <div className="flex items-center justify-between mt-6">
             <div className="text-sm text-muted">Showing {(page-1)*pageSize + 1} - {Math.min(page*pageSize, total)} of {total}</div>
 
             <div className="btn-group">
               <button className="btn" onClick={() => setPage((p) => Math.max(1, p-1))} disabled={page === 1}>Prev</button>
-              {/* show up to 5 page buttons centered around current page */}
               {Array.from({ length: totalPages }).map((_, i) => {
                 const pageNum = i + 1
                 // only show if within window

@@ -12,6 +12,7 @@ const MessagePage = () => {
   const [messages, setMessages] = useState([])
   const [loading, setLoading] = useState(false)
   const [text, setText] = useState('')
+  const [otherUserName, setOtherUserName] = useState('')
   const socketRef = useRef(null)
   const listRef = useRef(null)
 
@@ -22,6 +23,18 @@ const MessagePage = () => {
       try {
         const res = await api.get('/getHistory', { params: { user1: user.id, user2: otherId } })
         setMessages(res.data || [])
+
+        // fetch other user's name from posts or user conversations
+        try {
+          const postsRes = await api.get('/getAllPosts')
+          const posts = postsRes.data || []
+          const otherUserPost = posts.find(p => String(p.ownerID) === String(otherId))
+          if (otherUserPost && otherUserPost.name) {
+            setOtherUserName(otherUserPost.name)
+          }
+        } catch (err) {
+          console.error('Failed to fetch other user name:', err)
+        }
 
         // connect socket
 
@@ -46,9 +59,8 @@ const MessagePage = () => {
           const other = String(otherId)
           const myId = String(user.id)
           
-          // Check if this message involves the other user in this conversation
+          // check if this message involves the other user in this conversation
           const isRelevant = (String(msg.senderID) === other || String(msg.recipientID) === other)
-          // Don't add if I sent it (already added optimistically)
           const isSentByMe = String(msg.senderID) === myId
           
           console.log('isRelevant:', isRelevant, 'isSentByMe:', isSentByMe)
@@ -83,7 +95,7 @@ const MessagePage = () => {
         sock.off('joined')
         sock.off('error')
       }
-      // keep connection open for other pages; disconnect only if desired
+      // keep connection open for other pages
       // disconnectSocket()
     }
   }, [user, otherId])
@@ -101,7 +113,6 @@ const MessagePage = () => {
       setTimeout(() => listRef.current?.scrollTo(0, listRef.current.scrollHeight), 50)
     } else {
       console.log('Socket not connected, using HTTP fallback')
-      // Fallback to HTTP send
       api.post('/sendMessage', payload).then((res) => {
         setMessages((m) => [...m, res.data])
         setText('')
@@ -113,7 +124,7 @@ const MessagePage = () => {
     <>
       <NavBar />
     <div className="container mx-auto px-6 py-8 max-w-4xl">
-      <h2 className="text-2xl font-semibold mb-4">Conversation</h2>
+      <h2 className="text-2xl font-semibold mb-4">Conversation with {otherUserName || 'User'}</h2>
       {loading && (
         <div className="flex justify-center items-center py-20">
           <span className="loading loading-spinner loading-lg"></span>
@@ -129,7 +140,7 @@ const MessagePage = () => {
                 <div 
                   className={`px-4 py-3 rounded-2xl shadow-sm ${
                     isMe 
-                      ? 'bg-primary text-primary-content rounded-br-sm' 
+                      ? 'bg-success text-success-content rounded-br-sm' 
                       : 'bg-base-200 text-base-content rounded-bl-sm'
                   }`}
                 >
@@ -159,3 +170,5 @@ const MessagePage = () => {
 
   )
 }
+
+export default MessagePage

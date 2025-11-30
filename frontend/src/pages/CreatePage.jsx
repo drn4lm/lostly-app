@@ -8,22 +8,21 @@ import NavBar from '../components/NavBar'
 
 
 const CreatePage = () => {
-  // Post fields
+  // post fields
   const [postType, setPostType] = useState(0) // 0 = lost, 1 = found
   const [status, setStatus] = useState(0) // 0 = not returned, 1 = returned to owner
   const [postDescription, setPostDescription] = useState("")
 
-  // Item fields
+  // item fields
   const [itemDescription, setItemDescription] = useState("")
   const [category, setCategory] = useState("")
   const [quantity, setQuantity] = useState(1)
 
-  // Location fields
+  // location fields
   const [locationDescription, setLocationDescription] = useState("")
   const [locationDate, setLocationDate] = useState("")
   const [locationTime, setLocationTime] = useState("")
 
-  // Image (not connected yet)
   const [imageFile, setImageFile] = useState(null)
   const [imagePreview, setImagePreview] = useState(null)
 
@@ -41,6 +40,28 @@ const CreatePage = () => {
     setLoading(true)
 
     try {
+      let imageUrl = null
+
+      // Upload image if one is selected
+      if (imageFile) {
+        const formData = new FormData()
+        formData.append('file', imageFile)
+        
+        try {
+          const uploadRes = await api.post('/upload', formData, {
+            headers: {
+              'Content-Type': 'multipart/form-data'
+            }
+          })
+          imageUrl = uploadRes.data.image_url
+        } catch (uploadError) {
+          console.log("Error uploading image", uploadError)
+          toast.error("Failed to upload image")
+          setLoading(false)
+          return
+        }
+      }
+
       const payload = {
         status,
         postType,
@@ -48,7 +69,8 @@ const CreatePage = () => {
         item: {
           description: itemDescription,
           category,
-          quantity: parseInt(quantity) || 1
+          quantity: parseInt(quantity) || 1,
+          ...(imageUrl && { image_url: imageUrl })
         },
         location: {
           description: locationDescription,

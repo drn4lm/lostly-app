@@ -38,7 +38,7 @@ const PostDetailPage = () => {
   }, [id])
 
   const startChat = () => {
-    // Ensure user is logged in
+    // ensure user is logged in
     if (!user || !user.id) {
       toast.error('You must be logged in to message')
       navigate('/auth')
@@ -79,12 +79,14 @@ const PostDetailPage = () => {
 
   if (!post) return null
 
+  const isOwnPost = user && post.ownerID === user.id
+
   return (
     <div className="min-h-screen bg-base-200">
       <NavBar />
       <div className="container mx-auto px-6 py-8">
         <div className="card bg-base-100 shadow-md p-6">
-          {/* Header with badges */}
+          {/* header with badges */}
           <div className="mb-4">
             <div className="flex items-center gap-2 mb-2">
               {typeof post.postType !== 'undefined' && (
@@ -102,8 +104,6 @@ const PostDetailPage = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="md:col-span-2">
-              {post.image_url && <img src={post.image_url} alt={post.item_description} className="w-full h-64 object-cover rounded mb-4" />}
-              
               <div className="mb-6">
                 <h3 className="text-2xl font-bold mb-3 pb-2 border-b-2 border-primary inline-block">Post Description</h3>
                 <p>{post.description || 'No description provided'}</p>
@@ -131,12 +131,26 @@ const PostDetailPage = () => {
               <div className="card bg-base-200 p-4">
                 <h3 className="font-semibold mb-3">Actions:</h3>
                 <div className="flex flex-col gap-2">
-                  <button className="btn btn-primary" onClick={startChat}>Message Author</button>
+                  {!isOwnPost ? (
+                    <button className="btn btn-primary" onClick={startChat}>Message Author</button>
+                  ) : (
+                    <div className="text-sm text-base-content/60 p-2">This is your post</div>
+                  )}
                   <Link to="/browse" className="btn btn-ghost">Back to Posts</Link>
                 </div>
               </div>
             </div>
           </div>
+
+          {post.item_image_url && (
+            <div className="mt-6">
+              <img 
+                src={`http://localhost:5000${post.item_image_url}`} 
+                alt={post.item_description} 
+                className="w-full max-h-96 object-contain rounded bg-base-200 p-2" 
+              />
+            </div>
+          )}
         </div>
       </div>
     </div>
