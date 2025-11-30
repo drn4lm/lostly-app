@@ -213,11 +213,13 @@ def post_items():
             cursor.close()
             return jsonify({"error": f"Missing item fields: {', '.join(missing_item)}"}), 400
 
-        cursor.execute(
-            "INSERT INTO items (description, category, quantity) VALUES (%s, %s, %s)",
-            (item["description"], item["category"], item["quantity"])
-        )
-        item_id = cursor.lastrowid
+    image_url = item.get("image_url")  # optional
+
+    cursor.execute(
+        "INSERT INTO items (description, category, quantity, image_url) VALUES (%s, %s, %s, %s)",
+        (item["description"], item["category"], item["quantity"], image_url)
+    )
+    item_id = cursor.lastrowid
 
         # LOCATION
         location = data.get("location", {})
@@ -349,6 +351,7 @@ def update_post():
         import traceback
         traceback.print_exc()
         return jsonify({"error": str(e)}), 500
+
 
 @app.route('/deletePost', methods=['DELETE'])
 @login_required
