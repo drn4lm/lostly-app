@@ -126,34 +126,6 @@ const CreatePage = () => {
                 </div>
               </div>
 
-              <div className="form-control">
-                <label className="label">
-                  <span className="label-text text-lg">Item Status</span>
-                </label>
-                <div className="flex gap-4">
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="status"
-                      className="radio"
-                      checked={status === 0}
-                      onChange={() => setStatus(0)}
-                    />
-                    <span className="text-sm">Not Returned</span>
-                  </label>
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="status"
-                      className="radio"
-                      checked={status === 1}
-                      onChange={() => setStatus(1)}
-                    />
-                    <span className="text-sm">Returned to Owner</span>
-                  </label>
-                </div>
-              </div>
-
               <div className="divider">Item Details</div>
 
               <div className="form-control">

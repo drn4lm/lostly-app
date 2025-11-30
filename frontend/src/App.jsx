@@ -7,6 +7,7 @@ import AuthenticationPage from './pages/AuthenticationPage'
 import BrowsePage from './pages/BrowsePage'
 import InboxPage from './pages/InboxPage'
 import MessagePage from './pages/MessagePage'
+import MyPostsPage from './pages/MyPostsPage'
 import { AuthProvider } from './contexts/AuthContext'
 
 const App = () => {
@@ -21,6 +22,7 @@ const App = () => {
           <Route path="/auth" element={<AuthenticationPage />} />        
           <Route path="/browse" element={<BrowsePage />} />
           <Route path="/inbox" element={<InboxPage />} />
+          <Route path="/my-posts" element={<MyPostsPage />} />
           <Route path="/message/:id" element={<MessagePage />} />
         </Routes>
       </div>
