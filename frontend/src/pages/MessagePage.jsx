@@ -42,15 +42,10 @@ const MessagePage = () => {
         const sock = connectSocket(user.id)
         socketRef.current = sock
 
-        sock.on('connected', () => {
-          console.log('socket connected event received')
-        })
+        // Remove all existing 'new_message' listeners before adding new one
+        sock.off('new_message')
 
-        sock.on('joined', (data) => {
-          console.log('joined room:', data)
-        })
-
-        sock.on('new_message', (msg) => {
+        const handleNewMessage = (msg) => {
           console.log('new_message received:', msg)
           console.log('Current user ID:', user.id, 'Other user ID:', otherId)
           console.log('Message senderID:', msg.senderID, 'Message recipientID:', msg.recipientID)
@@ -73,7 +68,17 @@ const MessagePage = () => {
           } else {
             console.log('Message skipped - either not relevant or sent by me')
           }
+        }
+
+        sock.on('connected', () => {
+          console.log('socket connected event received')
         })
+
+        sock.on('joined', (data) => {
+          console.log('joined room:', data)
+        })
+
+        sock.on('new_message', handleNewMessage)
 
         sock.on('error', (err) => {
           console.error('Socket error:', err)
