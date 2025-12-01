@@ -69,7 +69,7 @@ VALUES
 ('Glass food container', 'Miscellaneous', 1, '/images/glass_container.jpg'),
 ('Red winter jacket', 'Clothing', 1, '/images/red_jacket.jpg'),
 ('Red insulated water bottle', 'Miscellaneous', 1, '/images/red_waterbottle.jpg'),
-('Silver ring with gemstone', 'Clothing', 1, '/images/ring.jpg'),
+('Silver ring', 'Clothing', 1, '/images/ring.jpg'),
 ('Silver stainless steel water bottle', 'Miscellaneous', 1, '/images/silver_bottle.webp')
 ON DUPLICATE KEY UPDATE description=VALUES(description);
 
