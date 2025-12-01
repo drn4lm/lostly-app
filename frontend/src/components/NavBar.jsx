@@ -41,14 +41,13 @@ const NavBar = () => {
           </div>
           
           <div className="flex items-center gap-4">
-            <div className="flex items-center gap-4">
-                <Link to={"/create"} className="btn btn-primary">
-                <PlusIcon className="size-5" />
-                <span>Post Item</span>
-                </Link>
-            </div>
             {user ? (
-              <div className="relative">
+              <div className="relative flex items-center gap-4">
+                <Link to={"/create"} className="btn btn-primary">
+                  <PlusIcon className="size-5" />
+                  <span>Post Item</span>
+                </Link>
+                
                 <button 
                   onClick={() => setDropdownOpen(!dropdownOpen)}
                   className="flex items-center gap-2 px-4 py-2 rounded-lg hover:bg-base-300/50 transition-colors"
