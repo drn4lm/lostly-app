@@ -40,7 +40,7 @@ If you encounter any issues, make sure Docker Desktop is running and that ports 
 
 Lostly Frontend Setup: 
 
-This guide explains how to set up and run the Lostly backend locally using React and Vite
+This guide explains how to set up and run the Lostly frontend locally using React and Vite
 
 Setup Instructions:
 
