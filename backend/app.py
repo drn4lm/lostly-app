@@ -179,7 +179,7 @@ def upload_file():
 
 @app.route('/images/<filename>')
 def serve_image(filename):
-    """Serve uploaded images"""
+    #Serve uploaded images
     return send_from_directory(app.config['UPLOAD_FOLDER'], filename)
 
 @app.route('/getTable', methods=['GET'])
@@ -626,23 +626,6 @@ def on_ws_message(data):
     socketio.emit("new_message", msg, to=recipient_room)
     socketio.emit("new_message", msg, to=sender_room)
     print(f"Message emitted successfully")
-
-@app.route('/deletePost', methods=['DELETE'])
-def delete_items():
-    data = request.get_json()
-    cursor = con.cursor()
-    
-    if "postID" not in data:
-        return jsonify({"error": "Missing field: postID"}), 400
-    
-    query = "DELETE FROM posts WHERE postID = %s"
-    values = (data["postID"],)
-
-    cursor.execute(query, values)
-    con.commit()
-    cursor.close()
-
-    return jsonify({"message": f"Item with postID {data['postID']} deleted successfully"}), 200
 
 if __name__ == "__main__":
     socketio.run(app, host="0.0.0.0", port=5000, debug=True)
