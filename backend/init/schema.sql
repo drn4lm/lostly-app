@@ -104,27 +104,7 @@ ON DUPLICATE KEY UPDATE name=VALUES(name);
 
 INSERT INTO messages (senderID, recipientID, content, timestamp)
 VALUES
--- Conversation 1: Michael (2) and Sarah (1)
-(2, 1, 'Hi Sarah, I saw your post about lost AirPods. I found an iPhone, not AirPods, but wanted to check if you saw anything else?', '2025-11-28 10:15:00'),
-(1, 2, 'Thanks for reaching out Michael! I haven''t seen an iPhone but I''ll keep an eye out.', '2025-11-28 10:17:30'),
-(2, 1, 'No problem! Hope you find your AirPods soon.', '2025-11-28 10:18:15'),
--- Conversation 2: David (4) and Jessica (3)
-(4, 3, 'Hey Jessica, I found a wallet in Mac Hall. Did you happen to see a blue notebook anywhere?', '2025-11-27 14:20:00'),
-(3, 4, 'No wallet for me David, but thanks for checking! Hope you find the owner.', '2025-11-27 14:22:45'),
-(4, 3, 'No problem! Good luck finding your notebook.', '2025-11-27 14:23:30'),
--- Conversation 3: James (6) and Emily (5)
-(6, 5, 'Hi Emily, saw you lost car keys. I found a glass container but no keys. Have you checked with campus security?', '2025-11-28 11:30:00'),
-(5, 6, 'Good idea James! I''ll head there now. Thanks!', '2025-11-28 11:32:10'),
-(6, 5, 'Let me know if you find them!', '2025-11-28 11:33:00'),
--- Conversation 4: Daniel (8) and Emma (7)
-(8, 7, 'Emma, I found a red water bottle at Starbucks. Is your red jacket still missing?', '2025-11-29 09:00:00'),
-(7, 8, 'Yes still looking for it! Was it in the locker room area?', '2025-11-29 09:02:30'),
-(8, 7, 'No, found the bottle at Starbucks. Maybe check the gym lost and found?', '2025-11-29 09:04:00'),
-(7, 8, 'Will do, thanks Daniel!', '2025-11-29 09:05:15'),
--- Conversation 5: Matthew (10) and Olivia (9)
-(10, 9, 'Olivia, I saw your post about the silver ring. Where did you lose it?', '2025-11-27 16:00:00'),
-(9, 10, 'Outside ST 140! Have you seen it?', '2025-11-27 16:01:45'),
-(10, 9, 'I found a water bottle on the bleachers, not a ring. But I''ll keep my eyes open for you!', '2025-11-27 16:03:30'),
-(9, 10, 'Thank you so much Matthew! I really appreciate it.', '2025-11-27 16:04:00')
+-- David saw Jessica's notebook in ENGA
+(4, 3, 'Jessica, there''s a blue notebook in the back row under the seats in ENGA 201. Might be the one you lost!', '2025-11-26 14:30:00'),
 ON DUPLICATE KEY UPDATE content=VALUES(content);
 
